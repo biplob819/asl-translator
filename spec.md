@@ -1,0 +1,593 @@
+# ASL Translator — Specification
+
+> Version: 1.0.0
+> Last updated: 2026-03-11
+> Status: Planning (pre-implementation)
+
+---
+
+## Table of Contents
+
+1. [Product Overview](#1-product-overview)
+2. [User Personas](#2-user-personas)
+3. [User Flows & Journeys](#3-user-flows--journeys)
+4. [System Architecture](#4-system-architecture)
+5. [Data Models](#5-data-models)
+6. [API Specification](#6-api-specification)
+7. [Real-Time Communication Design](#7-real-time-communication-design)
+8. [ML Pipeline & Model Architecture](#8-ml-pipeline--model-architecture)
+9. [MediaPipe Integration](#9-mediapipe-integration)
+10. [Speech Output (Web Speech API)](#10-speech-output-web-speech-api)
+11. [Settings & Preferences](#11-settings--preferences)
+12. [Design System](#12-design-system)
+13. [Directory Structure](#13-directory-structure)
+14. [Test Cases](#14-test-cases)
+15. [Eval Specification](#15-eval-specification)
+16. [Deployment & Infrastructure](#16-deployment--infrastructure)
+
+> **See also:** [features.md](features.md) — All features with user stories, acceptance criteria, and detailed user journeys.
+
+---
+
+## 1. Product Overview
+
+### 1.1 What It Is
+
+A real-time web application that translates American Sign Language into text and speech. Two recognition modes:
+
+- **Fingerspelling Mode** — Recognises static ASL alphabet letters (A–Z) from hand landmarks. Accumulates letters into words and sentences.
+- **Word Mode** — Recognises common ASL signs (dynamic gestures involving motion) from temporal landmark sequences.
+
+Both modes share a unified text display with TTS output via the browser's Web Speech API.
+
+### 1.2 How It Works (One Sentence)
+
+The browser captures webcam video, MediaPipe extracts hand landmarks client-side at 30+ FPS, tiny JSON payloads (~1–2KB) are sent over WebSocket to a FastAPI backend running lightweight classifiers, and predictions are displayed as text and spoken aloud — all under 200ms end-to-end.
+
+### 1.3 Out of Scope (MVP)
+
+- Authentication / user accounts (future goal)
+- Mobile-responsive layout (desktop-first)
+- Real-time co-viewing / multi-user sessions
+- Sign language *production* (text-to-ASL)
+- Webcam recording / playback
+- Offline mode
+- Payment / billing
+
+### 1.4 Tech Stack
+
+| Layer | Technology | Rationale |
+|-------|-----------|-----------|
+| Frontend | Next.js 14+ + TypeScript (strict) | App Router, SSR capability, Vercel deploy |
+| Webcam | `react-webcam` | Mature React webcam component |
+| Hand tracking | `@mediapipe/tasks-vision` HandLandmarker | 21 3D landmarks per hand, runs in-browser via WASM, 30+ FPS |
+| Body tracking | MediaPipe Holistic (M4) | 543 landmarks (hands + pose + face) for word-level signs |
+| Backend | FastAPI (Python 3.11+) | Async WebSocket, auto OpenAPI docs, ML-friendly ecosystem |
+| Fingerspelling classifier | scikit-learn Random Forest | 95–99% accuracy on 63-dim landmark vectors, <10ms inference |
+| Word classifier | TensorFlow/Keras LSTM | Bidirectional LSTM on temporal landmark sequences |
+| Speech output | Web Speech API (`window.speechSynthesis`) | Zero latency, zero cost, works offline, cross-browser |
+| Database | SQLite (dev) → Postgres-ready | Settings, recognition history, saved phrases |
+| ORM | SQLAlchemy 2.0 (async) | DB-agnostic, same code for SQLite + Postgres |
+| Validation | Pydantic v2 | All API request/response schemas |
+| Deploy (frontend) | Vercel | Free tier, optimised for Next.js |
+| Deploy (backend) | Railway | Persistent service ($5/mo), no cold starts for WebSocket |
+
+### 1.5 Key Constraints
+
+| Constraint | Value | Why |
+|-----------|-------|-----|
+| End-to-end latency | < 200ms | Conversational feel; above 200ms feels laggy |
+| Landmark send rate | 10 FPS | Sufficient for ASL (signs take 0.5–2s); saves bandwidth |
+| Payload size | ~1–2KB/frame | 21 landmarks × 3 coords × float = 63 floats per hand |
+| Backend compute | CPU only | Landmark-based classifiers don't need GPU |
+| Browser support | Chrome, Firefox, Edge, Safari | MediaPipe WASM works cross-browser |
+
+---
+
+## 2. User Personas
+
+### Persona A — Learner Leo
+
+| Attribute | Detail |
+|-----------|--------|
+| Role | College student learning ASL in an introductory course |
+| Goal | Practice fingerspelling and basic signs with real-time feedback |
+| Frustration | No way to verify signing accuracy outside class; human tutors are expensive |
+| Tech savviness | 4/5 — comfortable with web apps |
+| Use case | Opens the app, fingerspells words from vocabulary list, checks if recognised correctly |
+| Key need | Fast feedback, clear indication of what was recognised, pronunciation of words |
+
+### Persona B — Communicator Casey
+
+| Attribute | Detail |
+|-----------|--------|
+| Role | Deaf individual wanting to communicate with hearing colleagues |
+| Goal | Sign naturally and have speech output so hearing people understand |
+| Frustration | Interpreters aren't always available; typing is slow |
+| Tech savviness | 3/5 — uses technology daily but not a developer |
+| Use case | Signs common phrases in meetings, app speaks them aloud |
+| Key need | Accurate word recognition, reliable TTS, low latency, conversation flow |
+
+### Persona C — Developer Dana
+
+| Attribute | Detail |
+|-----------|--------|
+| Role | Developer exploring ASL recognition for their own accessibility project |
+| Goal | Understand the architecture and potentially extend it |
+| Frustration | Most ASL repos are notebooks, not deployable apps |
+| Tech savviness | 5/5 — wants to inspect the pipeline |
+| Use case | Runs the app locally, examines the ML pipeline, tests edge cases |
+| Key need | Clean codebase, documented API, eval metrics, extensible architecture |
+
+---
+
+## 3. User Flows & Journeys
+
+### 3.1 Flow Map
+
+```
+                    +-----------------+
+                    |   Landing / Home |
+                    +--------+--------+
+                             |
+         +----------+--------+--------+----------+
+         |          |                 |           |
+    +----v---+ +----v---------+ +----v-----+ +---v------+
+    |/practice| |/conversation | |/history  | |/settings |
+    |Finger-  | |Word Mode    | |Saved     | |Preferences|
+    |spelling | |Recognition  | |Phrases   | |& Config  |
+    +----+---+ +----+---------+ +----------+ +----------+
+         |          |
+         v          v
+    Landmarks → WebSocket → Backend → Prediction → Text + TTS
+```
+
+### 3.2 Journey: Learner Practises Fingerspelling
+
+| Step | Page | Action | System Response |
+|------|------|--------|-----------------|
+| 1 | `/` | Opens app | Camera permission requested |
+| 2 | `/` | Grants camera | Live webcam feed with landmark overlay |
+| 3 | `/practice` | Selects Fingerspelling Mode | Mode indicator shown, WebSocket connected |
+| 4 | `/practice` | Signs letter "H" | Landmarks detected → sent to backend → "H" predicted → shown on screen |
+| 5 | `/practice` | Holds "H" for 1 second | Progress ring fills → letter committed to text buffer |
+| 6 | `/practice` | Signs "E", "L", "L", "O" | Each letter accumulates → "HELLO" shown |
+| 7 | `/practice` | Signs space gesture (open palm) | Space inserted → "HELLO " |
+| 8 | `/practice` | Clicks "Speak" button | Browser speaks "HELLO" aloud via TTS |
+| 9 | `/practice` | Clicks "Save Phrase" | "HELLO" saved to recognition history |
+
+### 3.3 Journey: Communicator Uses Word Mode
+
+| Step | Page | Action | System Response |
+|------|------|--------|-----------------|
+| 1 | `/conversation` | Selects Word Mode | Holistic landmarks active, LSTM endpoint connected |
+| 2 | `/conversation` | Signs "thank you" (dynamic gesture) | 30 frames collected → sent to backend → "thank you" predicted |
+| 3 | `/conversation` | Word appears with confidence score | "thank you (94%)" displayed |
+| 4 | `/conversation` | Auto-speak enabled | Browser speaks "thank you" automatically |
+| 5 | `/conversation` | Signs "help" → "please" | Each word appended to conversation transcript |
+| 6 | `/conversation` | Views growing transcript | "thank you help please" — chat-style display |
+
+### 3.4 Journey: First-Time Setup
+
+| Step | Page | Action | System Response |
+|------|------|--------|-----------------|
+| 1 | `/` | Opens app for first time | Onboarding overlay: "Welcome to ASL Translator" |
+| 2 | — | Step 1: Camera permission | Browser prompt, app explains why camera is needed |
+| 3 | — | Step 2: Hand placement guide | Shows silhouette of optimal hand position |
+| 4 | — | Step 3: Try it | Signs any letter → sees recognition working |
+| 5 | `/settings` | (Optional) Adjusts confidence threshold, TTS voice | Preferences saved |
+
+---
+
+## 4. System Architecture
+
+### 4.1 High-Level Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT (Browser)                         │
+│                                                                 │
+│  Next.js 14 + TypeScript + Tailwind CSS                         │
+│                                                                 │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
+│  │ Webcam       │  │ Practice     │  │ Conversation │          │
+│  │ + Landmarks  │  │ (Finger-     │  │ (Word Mode)  │          │
+│  │              │  │  spelling)   │  │              │          │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘          │
+│         │                 │                 │                   │
+│  ┌──────┴─────────────────┴─────────────────┴────────────┐     │
+│  │              MediaPipe (WASM, in-browser)              │     │
+│  │  HandLandmarker (21 × 3 = 63 coords/hand)             │     │
+│  │  HolisticLandmarker (543 coords — M4)                  │     │
+│  └──────────────────────┬────────────────────────────────┘     │
+│                         │ JSON landmarks @ 10 FPS               │
+│  ┌──────────────────────┴────────────────────────────────┐     │
+│  │              WebSocket Client                          │     │
+│  │  Sends: { mode, landmarks[], timestamp }               │     │
+│  │  Receives: { sign, confidence, mode }                  │     │
+│  └──────────────────────┬────────────────────────────────┘     │
+│                         │                                       │
+│  ┌──────────────────────┴────────────────────────────────┐     │
+│  │  Text Display + Web Speech API (TTS)                   │     │
+│  │  + Recognition History                                 │     │
+│  └────────────────────────────────────────────────────────┘     │
+└─────────────────────────┼───────────────────────────────────────┘
+                          │
+              WSS / HTTPS │
+                          │
+┌─────────────────────────┼───────────────────────────────────────┐
+│                         │          SERVER (FastAPI)              │
+│                                                                 │
+│  ┌──────────────────────┴──────────────────────────────────┐    │
+│  │                    API Layer                             │    │
+│  │  /ws/predict          — WebSocket (fingerspelling)       │    │
+│  │  /ws/predict-word     — WebSocket (word recognition)     │    │
+│  │  /api/v1/settings     — GET/PUT preferences              │    │
+│  │  /api/v1/history      — GET/POST/DELETE saved phrases    │    │
+│  │  /api/v1/health       — Health check                     │    │
+│  │  /api/v1/eval         — Eval metrics                     │    │
+│  └──────────┬──────────────────┬───────────────────────────┘    │
+│             │                  │                                 │
+│  ┌──────────┴──────┐  ┌───────┴────────────────────────┐       │
+│  │ Fingerspelling  │  │ Word Recognition               │       │
+│  │ Classifier      │  │ Classifier                     │       │
+│  │                 │  │                                │       │
+│  │ Random Forest   │  │ Bidirectional LSTM             │       │
+│  │ (scikit-learn)  │  │ (TensorFlow/Keras → TFLite)    │       │
+│  │                 │  │                                │       │
+│  │ Input: 63 floats│  │ Input: 30 frames × 543 floats  │       │
+│  │ Output: A-Z     │  │ Output: 250 common signs       │       │
+│  │ Latency: <10ms  │  │ Latency: <50ms                 │       │
+│  └─────────────────┘  └────────────────────────────────┘       │
+│                                                                 │
+│  ┌──────────────────────────────────────────────────────┐       │
+│  │                   Data Layer                          │       │
+│  │  SQLAlchemy (async) → SQLite (asl.db)                 │       │
+│  │  Tables: settings, recognition_history                │       │
+│  └──────────────────────────────────────────────────────┘       │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### 4.2 Why This Architecture Beats Alternatives
+
+| Decision | Chosen | Rejected | Why |
+|----------|--------|----------|-----|
+| Landmark extraction | Browser (MediaPipe WASM) | Server-side (OpenCV) | Zero network latency for extraction; 50–100× less bandwidth than video frames |
+| Classification | Server-side (FastAPI) | Browser (TF.js) | TF.js WebGL is 30.6× slower than native TF; server = fast CPU inference |
+| Communication | WebSocket | REST polling | Persistent bidirectional; ~100ms vs 200–500ms for repeated HTTP |
+| Speech output | Web Speech API | gTTS / ElevenLabs | Zero latency, zero cost, works offline; upgrade path for later |
+| Fingerspelling model | Random Forest | CNN on images | 95–99% on 63 floats; trains in seconds; <10ms inference |
+| Word model | LSTM on landmarks | Video Transformer | Runs on CPU; 84–92% on 50–250 signs; no GPU needed |
+
+### 4.3 Latency Budget
+
+```
+Webcam frame capture          ~3ms
+MediaPipe landmark extraction  ~30ms
+WebSocket send (1–2KB)         ~5ms
+Network round-trip             ~50–100ms
+Classification inference       ~10ms (RF) / ~50ms (LSTM)
+WebSocket receive              ~5ms
+UI update + TTS trigger        ~5ms
+─────────────────────────────────────
+Total (fingerspelling):        ~108–158ms  (< 200ms target)
+Total (word mode):             ~148–198ms  (< 200ms target)
+```
+
+---
+
+## 5. Data Models
+
+### 5.1 Table Definitions
+
+#### `settings`
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | TEXT (UUID) | PK | Setting identifier |
+| key | TEXT | UNIQUE, NOT NULL | Setting name |
+| value | TEXT | NOT NULL | Setting value (JSON-serialisable) |
+| updated_at | TEXT (ISO 8601) | NOT NULL | Last updated |
+
+**Stored settings keys:** `confidence_threshold`, `hold_frames`, `tts_enabled`, `tts_voice`, `tts_rate`, `send_fps`, `show_landmarks`, `show_confidence`, `word_frame_buffer`
+
+#### `recognition_history`
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| id | TEXT (UUID) | PK | Entry identifier |
+| text | TEXT | NOT NULL | Recognised text (word or sentence) |
+| mode | TEXT | NOT NULL | `fingerspelling` or `word` |
+| confidence_avg | REAL | NOT NULL | Average confidence across signs |
+| signs_count | INTEGER | NOT NULL | Number of individual signs recognised |
+| created_at | TEXT (ISO 8601) | NOT NULL | When this was saved |
+
+---
+
+## 6. API Specification
+
+Base URL: `/api/v1`
+
+### 6.1 WebSocket Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `ws://host/ws/predict` | Fingerspelling: receives landmarks, returns letter predictions |
+| `ws://host/ws/predict-word` | Word mode: receives landmark sequences, returns word predictions |
+
+**Client → Server (Fingerspelling):**
+```json
+{ "type": "landmarks", "landmarks": [0.123, 0.456, ...], "handedness": "right", "timestamp": "..." }
+```
+
+**Client → Server (Word Mode):**
+```json
+{ "type": "landmark_sequence", "frames": [[...], [...], ...], "frame_count": 30, "timestamp": "..." }
+```
+
+**Server → Client:**
+```json
+{ "type": "prediction", "sign": "H", "confidence": 0.97, "mode": "fingerspelling", "inference_ms": 4.2 }
+```
+
+### 6.2 Settings
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/settings` | Get all settings |
+| PUT | `/settings` | Update settings |
+
+### 6.3 Recognition History
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/history` | List saved phrases |
+| POST | `/history` | Save a phrase |
+| DELETE | `/history/{id}` | Delete a phrase |
+| DELETE | `/history` | Clear all history |
+
+### 6.4 Eval
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/eval/metrics` | Latest eval metrics |
+| GET | `/eval/confusion-matrix/{model}` | Confusion matrix |
+| GET | `/eval/latency` | Latency percentiles |
+
+### 6.5 Health
+
+| Method | Endpoint | Response |
+|--------|----------|----------|
+| GET | `/health` | `{ status: "ok", models_loaded: true, version: "1.0.0" }` |
+
+---
+
+## 7. Real-Time Communication Design
+
+### 7.1 WebSocket — Landmark Streaming
+
+**Connection lifecycle:**
+1. Client connects to `/ws/predict` or `/ws/predict-word`
+2. Server validates connection, loads appropriate classifier
+3. Client sends normalised landmarks at configured FPS (default 10)
+4. Server returns predictions with confidence scores
+5. Connection maintained until user switches mode or leaves page
+
+### 7.2 Reconnection Strategy
+
+Auto-reconnect with exponential backoff: 2s → 4s → 8s → 16s max. Show "Reconnecting..." indicator. Resume streaming immediately on reconnect.
+
+---
+
+## 8. ML Pipeline & Model Architecture
+
+### 8.1 Model Inventory
+
+| Model | Architecture | Input | Output | Dataset | Accuracy Target | Inference |
+|-------|-------------|-------|--------|---------|----------------|-----------|
+| Fingerspelling | Random Forest (scikit-learn) | 63 floats | A–Z + space + delete (29 classes) | ASL Alphabet (Kaggle, 87K images) | 95%+ | <10ms CPU |
+| Word Recognition | Bidirectional LSTM (TF/Keras → TFLite) | 30 frames × 543 floats | 250 common signs | PopSign ASL v1.0 | 80%+ | <50ms CPU |
+
+### 8.2 Fingerspelling Pipeline
+
+```
+ASL Alphabet Dataset (87K images, 29 classes)
+  → MediaPipe HandLandmarker (offline extraction) → 63 features/image
+  → Normalise (centre on wrist, scale by bounding box)
+  → Train Random Forest (100 estimators, stratified 80/20 split, 5-fold CV)
+  → Export: fingerspelling_rf.joblib + label_map.json
+```
+
+### 8.3 Word Recognition Pipeline
+
+```
+PopSign ASL v1.0 (210K+ examples, 250 signs, landmarks pre-extracted)
+  → 30-frame windows (pad/truncate), 543 features/frame
+  → Normalise (centre on nose, scale by shoulder width)
+  → Train Bidirectional LSTM (2 layers, 128 units, attention, dropout 0.3)
+  → Export: word_lstm.tflite + word_label_map.json (INT8 quantised)
+```
+
+### 8.4 Landmark Normalisation
+
+```python
+def normalise_hand_landmarks(landmarks: list[float]) -> list[float]:
+    coords = np.array(landmarks).reshape(21, 3)
+    wrist = coords[0]
+    coords = coords - wrist  # Centre on wrist
+    bbox_diag = np.linalg.norm(coords.max(axis=0) - coords.min(axis=0))
+    if bbox_diag > 0:
+        coords = coords / bbox_diag  # Scale by bounding box
+    return coords.flatten().tolist()
+```
+
+### 8.5 Mode Switching
+
+| Aspect | Fingerspelling | Word Mode |
+|--------|---------------|-----------|
+| Signs | Static poses (A–Z) | Dynamic gestures (motion) |
+| Input | Single frame (63 floats) | 30-frame sequence (543 × 30 floats) |
+| Landmarks | Hand only (21 per hand) | Holistic (hands + pose + face = 543) |
+| Model | Random Forest | LSTM |
+| Latency | <10ms | <50ms |
+
+---
+
+## 9. MediaPipe Integration
+
+### 9.1 Browser-Side Setup
+
+HandLandmarker initialised via `@mediapipe/tasks-vision` WASM. Runs in VIDEO mode, detects up to 2 hands, min confidence 0.5 for detection and tracking.
+
+### 9.2 Landmark Extraction Loop
+
+`setInterval` at configured FPS (default 10). Each frame: run `detectForVideo`, flatten landmarks to array, send over WebSocket. Skip frame if no hand detected.
+
+### 9.3 Landmark Visualisation
+
+Canvas overlay draws coloured dots per finger (thumb=red, index=orange, middle=yellow, ring=green, pinky=blue) connected by thin lines. Wrist/palm in white.
+
+---
+
+## 10. Speech Output (Web Speech API)
+
+`window.speechSynthesis` with configurable voice, rate, and auto-speak toggle. Voice selector populated from `speechSynthesis.getVoices()`. Auto-speak triggers after space gesture (fingerspelling) or word prediction (word mode).
+
+---
+
+## 11. Settings & Preferences
+
+All settings persisted in SQLite `settings` table. Configurable: confidence threshold (0.5–1.0, default 0.85), hold frames (5–30, default 15), TTS enabled/voice/rate, send FPS (5–30, default 10), show landmarks toggle, show confidence toggle, word frame buffer (15–60, default 30).
+
+---
+
+## 12. Design System
+
+### 12.1 Theme: Accessible Dark
+
+High contrast dark theme optimised for camera use. Meets WCAG AA contrast ratios.
+
+### 12.2 Colour Palette
+
+```
+Background:       #0F0F0F (main), #1A1A1A (surface), #242424 (card)
+Text:             #F5F5F5 (primary), #A0A0A0 (secondary), #666666 (muted)
+Accent:           #4F9CF7 (blue — primary)
+Success:          #34D399 (green — hand detected, confident)
+Warning:          #FBBF24 (amber — low confidence, lighting)
+Error:            #F87171 (red — no hand, disconnected)
+Fingerspelling:   #4F9CF7 (blue badge)
+Word mode:        #A78BFA (purple badge)
+```
+
+### 12.3 Typography
+
+Inter for body text, JetBrains Mono for recognised text display. Recognised letter shown at 36px bold white.
+
+---
+
+## 13. Directory Structure
+
+```
+asl-translator/
+├── spec.md / features.md / to-do.md / index.md / CLAUDE.md
+├── lessons.md / permissions.md / manual-testing.md / metrics.md
+├── .env.example / .gitignore
+│
+├── frontend/
+│   ├── package.json / tsconfig.json / next.config.ts / tailwind.config.ts
+│   ├── public/models/              # MediaPipe WASM model cache
+│   └── src/
+│       ├── app/                    # Next.js App Router pages
+│       │   ├── page.tsx            # Landing
+│       │   ├── practice/page.tsx   # Fingerspelling mode
+│       │   ├── conversation/page.tsx # Word mode
+│       │   ├── history/page.tsx    # Saved phrases
+│       │   └── settings/page.tsx   # Preferences
+│       ├── components/
+│       │   ├── ui/                 # Base components
+│       │   ├── camera/             # WebcamFeed, LandmarkOverlay, HandPlacementGuide, LightingWarning
+│       │   ├── recognition/        # RecognisedText, ConfidenceMeter, ProgressRing, ModeToggle, TextBuffer
+│       │   ├── speech/             # SpeakButton, VoiceSelector
+│       │   ├── history/            # HistoryList, SavePhraseButton
+│       │   ├── onboarding/         # WelcomeOverlay, TutorialSteps
+│       │   └── layout/             # Navbar, StatusBar
+│       ├── hooks/                  # useMediaPipe, useWebSocket, useTextBuffer, useSpeech, useSettings, useLightingDetection
+│       ├── lib/                    # api.ts, landmarks.ts, constants.ts, utils.ts
+│       └── types/                  # api.ts (matches Pydantic schemas)
+│
+├── backend/
+│   ├── requirements.txt / pyproject.toml / alembic.ini
+│   ├── alembic/
+│   ├── main.py
+│   ├── api/v1/                     # settings.py, history.py, eval_routes.py, health.py, ws_fingerspelling.py, ws_word.py, schemas.py
+│   ├── ml/                         # classifier.py, normalisation.py, label_maps/
+│   ├── training/                   # train_fingerspelling.py, train_word_lstm.py, extract_landmarks.py, evaluate_model.py, datasets/
+│   ├── models/                     # fingerspelling_rf.joblib, word_lstm.tflite
+│   ├── services/                   # settings_service.py, history_service.py
+│   ├── core/                       # config.py, database.py, constants.py
+│   ├── models_db/                  # tables.py (SQLAlchemy ORM)
+│   ├── evals/                      # accuracy.py, confusion.py, latency.py, signer_independence.py, golden/
+│   └── tests/
+│
+└── docs/
+    └── deployment.md
+```
+
+---
+
+## 14. Test Cases
+
+### 14.1 WebSocket — Fingerspelling
+
+| # | Test | Expected |
+|---|------|----------|
+| WF1 | Connect to `/ws/predict` | Accepted |
+| WF2 | Send valid landmarks (63 floats) | Prediction with sign + confidence |
+| WF3 | Send malformed JSON | Error message, connection stays open |
+| WF4 | Send empty landmarks | Error: "No landmarks provided" |
+| WF5 | Send wrong dimensionality | Error: "Expected 63 features" |
+| WF6 | Rapid fire 30 msgs/sec | All processed, no crashes |
+
+### 14.2 WebSocket — Word Mode
+
+| # | Test | Expected |
+|---|------|----------|
+| WW1 | Connect to `/ws/predict-word` | Accepted |
+| WW2 | Send 30-frame sequence | Word prediction returned |
+| WW3 | Send incomplete sequence | Error or padded prediction |
+
+### 14.3 Settings, History, ML Classifier, Eval
+
+All test cases documented in to-do.md per milestone.
+
+---
+
+## 15. Eval Specification
+
+### 15.1 Three Eval Methods
+
+**Accuracy benchmarks** — Per-class and overall accuracy on held-out test sets. Catches model degradation and class imbalance. Free.
+
+**Confusion matrix** — NxN matrix showing which signs are confused. Catches similar-sign confusion patterns. Free.
+
+**Latency tracking** — P50/P95/P99 inference time per model. Catches performance regressions. Free.
+
+### 15.2 Targets
+
+| Metric | Fingerspelling | Word Model |
+|--------|---------------|------------|
+| Overall accuracy | ≥ 95% | ≥ 80% |
+| Per-class accuracy | ≥ 80% every class | ≥ 60% every class |
+| Inference P95 | < 10ms | < 50ms |
+| Signer independence gap | Within 15% | Within 20% |
+
+---
+
+## 16. Deployment & Infrastructure
+
+**Frontend:** Vercel (free tier, optimised for Next.js). **Backend:** Railway ($5/mo persistent service — no cold starts, critical for WebSocket). CORS configured for Vercel domain. ML models baked into Docker image. Environment variables for WebSocket URL switching between localhost and production.
+
+---
+
+*End of specification v1.0.*
