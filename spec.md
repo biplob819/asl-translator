@@ -61,10 +61,10 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
 | Frontend | Next.js 14+ + TypeScript (strict) | App Router, SSR capability, Vercel deploy |
 | Webcam | `react-webcam` | Mature React webcam component |
 | Hand tracking | `@mediapipe/tasks-vision` HandLandmarker | 21 3D landmarks per hand, runs in-browser via WASM, 30+ FPS |
-| Body tracking | MediaPipe Holistic (M4) | 543 landmarks (hands + pose + face) for word-level signs |
+| Body tracking | MediaPipe Hand + Pose Landmarkers (M4) | 225 features (hands + pose, no face) for word-level signs |
 | Backend | FastAPI (Python 3.11+) | Async WebSocket, auto OpenAPI docs, ML-friendly ecosystem |
 | Fingerspelling classifier | scikit-learn Random Forest | 95–99% accuracy on 63-dim landmark vectors, <10ms inference |
-| Word classifier | TensorFlow/Keras LSTM | Bidirectional LSTM on temporal landmark sequences |
+| Word classifier | PyTorch LSTM → ONNX | Bidirectional LSTM on temporal landmark sequences |
 | Speech output | Web Speech API (`window.speechSynthesis`) | Zero latency, zero cost, works offline, cross-browser |
 | Database | SQLite (dev) → Postgres-ready | Settings, recognition history, saved phrases |
 | ORM | SQLAlchemy 2.0 (async) | DB-agnostic, same code for SQLite + Postgres |
@@ -78,7 +78,7 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
 |-----------|-------|-----|
 | End-to-end latency | < 200ms | Conversational feel; above 200ms feels laggy |
 | Landmark send rate | 10 FPS | Sufficient for ASL (signs take 0.5–2s); saves bandwidth |
-| Payload size | ~1–2KB/frame | 21 landmarks × 3 coords × float = 63 floats per hand |
+| Payload size | ~1–2KB/frame (fingerspelling), ~27KB/sequence (word) | 63 floats/hand (fingerspelling) or 30×225 floats (word) |
 | Backend compute | CPU only | Landmark-based classifiers don't need GPU |
 | Browser support | Chrome, Firefox, Edge, Safari | MediaPipe WASM works cross-browser |
 
@@ -130,15 +130,15 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
                     |   Landing / Home |
                     +--------+--------+
                              |
-         +----------+--------+--------+----------+
-         |          |                 |           |
-    +----v---+ +----v---------+ +----v-----+ +---v------+
-    |/practice| |/conversation | |/history  | |/settings |
-    |Finger-  | |Word Mode    | |Saved     | |Preferences|
-    |spelling | |Recognition  | |Phrases   | |& Config  |
-    +----+---+ +----+---------+ +----------+ +----------+
-         |          |
-         v          v
+              +--------------+--------+----------+
+              |                       |           |
+    +---------v-----------+     +----v-----+ +---v------+
+    | /practice            |     |/history  | |/settings |
+    | [Fingerspelling|Word]|     |Saved     | |Preferences|
+    | Mode toggle (pill)   |     |Phrases   | |& Config  |
+    +---------+-----------+     +----------+ +----------+
+              |
+              v
     Landmarks → WebSocket → Backend → Prediction → Text + TTS
 ```
 
@@ -160,12 +160,12 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
 
 | Step | Page | Action | System Response |
 |------|------|--------|-----------------|
-| 1 | `/conversation` | Selects Word Mode | Holistic landmarks active, LSTM endpoint connected |
-| 2 | `/conversation` | Signs "thank you" (dynamic gesture) | 30 frames collected → sent to backend → "thank you" predicted |
-| 3 | `/conversation` | Word appears with confidence score | "thank you (94%)" displayed |
-| 4 | `/conversation` | Auto-speak enabled | Browser speaks "thank you" automatically |
-| 5 | `/conversation` | Signs "help" → "please" | Each word appended to conversation transcript |
-| 6 | `/conversation` | Views growing transcript | "thank you help please" — chat-style display |
+| 1 | `/practice` | Toggles to Word Mode (pill switch) | PoseLandmarker activates, `/ws/predict-word` connected |
+| 2 | `/practice` | Signs "thank you" (dynamic gesture) | 30 raw frames collected → averaged to 10 mean frames (recording indicator) → sent to backend → "thank you" predicted |
+| 3 | `/practice` | Word appears with confidence score | "thank you (94%)" displayed |
+| 4 | `/practice` | Auto-speak enabled | Browser speaks "thank you" automatically |
+| 5 | `/practice` | Signs "help" → "please" | Each word appended to text buffer |
+| 6 | `/practice` | Views growing transcript | "thank you help please" — text buffer display |
 
 ### 3.4 Journey: First-Time Setup
 
@@ -198,7 +198,7 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
 │  ┌──────┴─────────────────┴─────────────────┴────────────┐     │
 │  │              MediaPipe (WASM, in-browser)              │     │
 │  │  HandLandmarker (21 × 3 = 63 coords/hand)             │     │
-│  │  HolisticLandmarker (543 coords — M4)                  │     │
+│  │  PoseLandmarker (33×3=99 coords — M4, word mode)        │     │
 │  └──────────────────────┬────────────────────────────────┘     │
 │                         │ JSON landmarks @ 10 FPS               │
 │  ┌──────────────────────┴────────────────────────────────┐     │
@@ -233,9 +233,9 @@ The browser captures webcam video, MediaPipe extracts hand landmarks client-side
 │  │ Classifier      │  │ Classifier                     │       │
 │  │                 │  │                                │       │
 │  │ Random Forest   │  │ Bidirectional LSTM             │       │
-│  │ (scikit-learn)  │  │ (TensorFlow/Keras → TFLite)    │       │
+│  │ (scikit-learn)  │  │ (PyTorch → ONNX Runtime)        │       │
 │  │                 │  │                                │       │
-│  │ Input: 63 floats│  │ Input: 30 frames × 543 floats  │       │
+│  │ Input: 63 floats│  │ Input: 10 frames × 225 floats   │       │
 │  │ Output: A-Z     │  │ Output: 250 common signs       │       │
 │  │ Latency: <10ms  │  │ Latency: <50ms                 │       │
 │  └─────────────────┘  └────────────────────────────────┘       │
@@ -322,7 +322,7 @@ Base URL: `/api/v1`
 
 **Client → Server (Word Mode):**
 ```json
-{ "type": "landmark_sequence", "frames": [[...], [...], ...], "frame_count": 30, "timestamp": "..." }
+{ "type": "landmark_sequence", "frames": [[225 floats], ...], "frame_count": 30, "timestamp": "..." }
 ```
 
 **Server → Client:**
@@ -386,7 +386,7 @@ Auto-reconnect with exponential backoff: 2s → 4s → 8s → 16s max. Show "Rec
 | Model | Architecture | Input | Output | Dataset | Accuracy Target | Inference |
 |-------|-------------|-------|--------|---------|----------------|-----------|
 | Fingerspelling | Random Forest (scikit-learn) | 63 floats | A–Z + space + delete (29 classes) | ASL Alphabet (Kaggle, 87K images) | 95%+ | <10ms CPU |
-| Word Recognition | Bidirectional LSTM (TF/Keras → TFLite) | 30 frames × 543 floats | 250 common signs | PopSign ASL v1.0 | 80%+ | <50ms CPU |
+| Word Recognition | Bidirectional LSTM (PyTorch → ONNX) | 10 frames × 225 floats | 250 common signs | PopSign ASL v1.0 | 80%+ | <50ms CPU |
 
 ### 8.2 Fingerspelling Pipeline
 
@@ -400,13 +400,19 @@ ASL Alphabet Dataset (87K images, 29 classes)
 
 ### 8.3 Word Recognition Pipeline
 
+> **Design decision (2026-03-14):** Uses hand + pose landmarks only (225 features/frame), not full holistic (543). Face landmarks add marginal accuracy but triple payload and complexity. Legacy `@mediapipe/holistic` is deprecated; we run `HandLandmarker` + `PoseLandmarker` separately from `@mediapipe/tasks-vision` and combine outputs.
+
 ```
-PopSign ASL v1.0 (210K+ examples, 250 signs, landmarks pre-extracted)
-  → 30-frame windows (pad/truncate), 543 features/frame
-  → Normalise (centre on nose, scale by shoulder width)
+PopSign ASL v1.0 / gislr-mean-agg (137K examples, 250 signs, 10 mean frames)
+  → Extract hand (21+21) + pose (33) = 75 landmarks × 3 coords = 225 features/frame
+  → 10 mean-aggregated frames per sequence (pre-computed in dataset)
+  → Z-score normalisation (per-feature, computed on training set)
   → Train Bidirectional LSTM (2 layers, 128 units, attention, dropout 0.3)
-  → Export: word_lstm.tflite + word_label_map.json (INT8 quantised)
+  → Stratified 80/20 split
+  → Export: word_lstm.onnx + word_label_map.json + word_norm_stats.npz
 ```
+
+> **Design decision (2026-03-14):** Uses PyTorch + ONNX Runtime instead of TensorFlow/TFLite. TensorFlow doesn't support Python 3.14. PyTorch 2.10 does. ONNX Runtime provides fast cross-platform inference. The gislr-mean-agg fallback dataset uses 10 mean-aggregated frames (not raw 30-frame sequences) — the frontend collects 30 raw frames and averages them into 10 groups of 3 to match.
 
 ### 8.4 Landmark Normalisation
 
@@ -423,11 +429,14 @@ def normalise_hand_landmarks(landmarks: list[float]) -> list[float]:
 
 ### 8.5 Mode Switching
 
+> **Design decision (2026-03-14):** Both modes live on a single `/practice` page with a pill toggle, not separate routes. Simpler navigation, less layout duplication.
+
 | Aspect | Fingerspelling | Word Mode |
 |--------|---------------|-----------|
 | Signs | Static poses (A–Z) | Dynamic gestures (motion) |
-| Input | Single frame (63 floats) | 30-frame sequence (543 × 30 floats) |
-| Landmarks | Hand only (21 per hand) | Holistic (hands + pose + face = 543) |
+| Input | Single frame (63 floats) | 30-frame sequence (225 × 30 floats) |
+| Landmarks | Hand only (21 per hand) | Hand + Pose (75 landmarks, no face) |
+| MediaPipe | HandLandmarker | HandLandmarker + PoseLandmarker |
 | Model | Random Forest | LSTM |
 | Latency | <10ms | <50ms |
 
@@ -438,6 +447,8 @@ def normalise_hand_landmarks(landmarks: list[float]) -> list[float]:
 ### 9.1 Browser-Side Setup
 
 HandLandmarker initialised via `@mediapipe/tasks-vision` WASM. Runs in VIDEO mode, detects up to 2 hands, min confidence 0.5 for detection and tracking.
+
+**Word mode (M4):** PoseLandmarker also initialised from `@mediapipe/tasks-vision` (lite model, GPU delegate). Both run per-frame in word mode. Outputs combined: pose (33×3=99) + left hand (21×3=63) + right hand (21×3=63) = 225 floats/frame.
 
 ### 9.2 Landmark Extraction Loop
 
@@ -589,8 +600,7 @@ asl-translator/
 │   └── src/
 │       ├── app/                    # Next.js App Router pages
 │       │   ├── page.tsx            # Landing
-│       │   ├── practice/page.tsx   # Fingerspelling mode
-│       │   ├── conversation/page.tsx # Word mode
+│       │   ├── practice/page.tsx   # Fingerspelling + Word mode (pill toggle)
 │       │   ├── history/page.tsx    # Saved phrases
 │       │   └── settings/page.tsx   # Preferences
 │       ├── components/
@@ -601,7 +611,7 @@ asl-translator/
 │       │   ├── history/            # HistoryList, SavePhraseButton
 │       │   ├── onboarding/         # WelcomeOverlay, TutorialSteps
 │       │   └── layout/             # Navbar, StatusBar
-│       ├── hooks/                  # useMediaPipe, useWebSocket, useTextBuffer, useSpeech, useSettings, useLightingDetection
+│       ├── hooks/                  # useMediaPipe, usePoseLandmarks, useWebSocket, useFrameCollector, useTextBuffer, useSpeech, useSettings, useLightingDetection
 │       ├── lib/                    # api.ts, landmarks.ts, constants.ts, utils.ts
 │       └── types/                  # api.ts (matches Pydantic schemas)
 │
@@ -612,7 +622,7 @@ asl-translator/
 │   ├── api/v1/                     # settings.py, history.py, eval_routes.py, health.py, ws_fingerspelling.py, ws_word.py, schemas.py
 │   ├── ml/                         # classifier.py, normalisation.py, label_maps/
 │   ├── training/                   # train_fingerspelling.py, train_word_lstm.py, extract_landmarks.py, evaluate_model.py, datasets/
-│   ├── models/                     # fingerspelling_rf.joblib, word_lstm.tflite
+│   ├── models/                     # fingerspelling_rf.joblib, word_lstm.onnx
 │   ├── services/                   # settings_service.py, history_service.py
 │   ├── core/                       # config.py, database.py, constants.py
 │   ├── models_db/                  # tables.py (SQLAlchemy ORM)

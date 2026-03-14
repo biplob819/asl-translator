@@ -3,6 +3,7 @@
 export interface HealthResponse {
   status: string;
   models_loaded: boolean;
+  word_model_loaded: boolean;
   version: string;
 }
 
@@ -46,9 +47,8 @@ export interface LandmarkMessage {
 }
 
 export interface LandmarkSequenceMessage {
-  type: "landmark_sequence";
+  type: "sequence";
   frames: number[][];
-  frame_count: number;
   timestamp: string;
 }
 

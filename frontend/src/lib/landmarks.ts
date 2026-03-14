@@ -60,6 +60,40 @@ export function normaliseHandLandmarks(landmarks: number[]): number[] {
   return result;
 }
 
+// ── Word mode: combine hand + pose landmarks ──────────────────────
+
+/**
+ * Combine left hand, pose, and right hand world landmarks into a single
+ * 225-float vector matching the training data order:
+ *   left_hand (21×3=63) + pose (33×3=99) + right_hand (21×3=63) = 225
+ *
+ * Missing landmarks (e.g. no left hand) are filled with zeros.
+ */
+export function combineHolisticLandmarks(
+  leftHandFlat: number[] | null,
+  poseLandmarksFlat: number[] | null,
+  rightHandFlat: number[] | null,
+): number[] {
+  const result = new Array(225).fill(0);
+
+  // Left hand: indices 0-62 (21 landmarks × 3)
+  if (leftHandFlat && leftHandFlat.length === 63) {
+    for (let i = 0; i < 63; i++) result[i] = leftHandFlat[i];
+  }
+
+  // Pose: indices 63-161 (33 landmarks × 3)
+  if (poseLandmarksFlat && poseLandmarksFlat.length === 99) {
+    for (let i = 0; i < 99; i++) result[63 + i] = poseLandmarksFlat[i];
+  }
+
+  // Right hand: indices 162-224 (21 landmarks × 3)
+  if (rightHandFlat && rightHandFlat.length === 63) {
+    for (let i = 0; i < 63; i++) result[162 + i] = rightHandFlat[i];
+  }
+
+  return result;
+}
+
 // ── Drawing constants ──────────────────────────────────────────────
 
 /** Finger-specific landmark colours (per spec: thumb=red, index=orange, etc.) */

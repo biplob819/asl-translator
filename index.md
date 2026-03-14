@@ -29,7 +29,7 @@
 ### ML Pipeline
 - [Model Inventory](spec.md#81-model-inventory) — RF + LSTM specs
 - [Fingerspelling Pipeline](spec.md#82-fingerspelling-pipeline) — Dataset → training → export
-- [Word Recognition Pipeline](spec.md#83-word-recognition-pipeline) — PopSign → LSTM → TFLite
+- [Word Recognition Pipeline](spec.md#83-word-recognition-pipeline) — PopSign → LSTM → ONNX
 - [Landmark Normalisation](spec.md#84-landmark-normalisation) — The most impactful preprocessing step
 - [Mode Switching](spec.md#85-mode-switching) — Why two models, not one
 
@@ -50,7 +50,7 @@
 - [Targets](spec.md#152-targets) — Per-model accuracy and latency goals
 
 ### Design
-- [Design System](spec.md#12-design-system) — Dark theme, colours, typography
+- [Design System](spec.md#12-design-system) — Notion-style B&W, colours, typography
 - [User Personas](spec.md#2-user-personas) — Leo, Casey, Dana
 
 ### Deployment

@@ -16,7 +16,7 @@ Building a real-time ASL-to-text web app: browser-side MediaPipe landmarks, Fast
 - **Database:** SQLite (dev) → Postgres-ready (via DATABASE_URL)
 - **Hand tracking:** MediaPipe `@mediapipe/tasks-vision` (browser WASM)
 - **Fingerspelling:** scikit-learn Random Forest on 63-dim landmarks
-- **Word recognition:** TensorFlow/Keras LSTM → TFLite (INT8)
+- **Word recognition:** PyTorch LSTM → ONNX Runtime (INT8 quantised)
 - **Speech:** Web Speech API (`window.speechSynthesis`)
 - **Real-time:** WebSocket (landmarks + predictions)
 - **Validation:** Pydantic v2
@@ -95,7 +95,7 @@ Building a real-time ASL-to-text web app: browser-side MediaPipe landmarks, Fast
 - Graceful "No hand detected" state. Model load failure → clear error + unhealthy health check.
 
 ### Compliance
-- No video leaves browser — only landmarks (63–543 floats) sent to server.
+- No video leaves browser — only landmarks (63–225 floats) sent to server.
 - No user tracking, no analytics PII, no recording. WCAG AA accessibility.
 
 ### Security

@@ -12,7 +12,7 @@
 | Aspect | Detail |
 |--------|--------|
 | API | `navigator.mediaDevices.getUserMedia({ video: true })` |
-| When requested | On first page load or when navigating to `/practice` or `/conversation` |
+| When requested | On first page load or when navigating to `/practice` |
 | Why needed | MediaPipe processes webcam frames to extract hand landmarks |
 | User explanation | "Camera access is required for sign language recognition. Your video never leaves your device — only hand coordinates are sent to the server." |
 | If denied | Show clear error: "Camera access is required. Click the camera icon in your browser's address bar to enable it." Disable recognition features. Settings and history still work. |
@@ -58,7 +58,7 @@ The app does NOT request or use:
 | Data | Format | Size | Frequency | Why |
 |------|--------|------|-----------|-----|
 | Hand landmarks | JSON array of 63 floats | ~1–2KB | 10 FPS | Classification requires server-side model |
-| Holistic landmarks (M4) | JSON array of 543 floats | ~5KB | 10 FPS | Word recognition requires temporal sequences |
+| Holistic landmarks (M4) | JSON: 30 frames × 225 floats | ~27KB | Per sequence | Word recognition requires temporal sequences |
 | Settings changes | JSON key-value | <1KB | On save | Persist preferences across sessions |
 | Saved phrases | JSON text + metadata | <1KB | On save | Recognition history persistence |
 
@@ -112,7 +112,7 @@ The app does NOT request or use:
 | Data in transit | Use WSS (WebSocket Secure) in production — encrypted via TLS |
 | Message validation | All WebSocket messages validated via Pydantic schemas server-side |
 | Malformed input | Returns error message, keeps connection alive — no crash |
-| Dimensionality attacks | Reject arrays that aren't exactly 63 (fingerspelling) or N×543 (word mode) |
+| Dimensionality attacks | Reject arrays that aren't exactly 63 (fingerspelling) or 30×225 (word mode) |
 | Rate limiting | Server processes at rate received; client caps at 10 FPS |
 | Connection flooding | FastAPI handles via async — no thread exhaustion |
 | Origin check | CORS configured; reject connections from unknown origins in production |
@@ -212,7 +212,7 @@ Before implementing any feature that touches user data or browser APIs, verify:
 |-----------|---------|---------------|-------------|
 | FastAPI | Web framework | Handles API requests | High |
 | scikit-learn | RF classifier | Processes landmarks server-side | High |
-| TensorFlow/TFLite | LSTM classifier | Processes landmarks server-side | High (Google-maintained) |
+| PyTorch + ONNX Runtime | LSTM classifier | Processes landmarks server-side | High (Meta/Microsoft-maintained) |
 | SQLAlchemy | Database ORM | Manages settings + history | High |
 
 **No dependency makes external network calls.** The app is fully self-contained once deployed.

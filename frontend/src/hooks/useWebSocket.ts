@@ -22,6 +22,7 @@ interface UseWebSocketReturn {
   prediction: Prediction | null;
   error: string | null;
   sendLandmarks: (landmarks: number[], handedness: string) => void;
+  sendSequence: (frames: number[][]) => void;
 }
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
@@ -105,5 +106,17 @@ export function useWebSocket(endpoint: string = "/ws/predict"): UseWebSocketRetu
     );
   }, []);
 
-  return { isConnected, prediction, error, sendLandmarks };
+  const sendSequence = useCallback((frames: number[][]) => {
+    if (wsRef.current?.readyState !== WebSocket.OPEN) return;
+
+    wsRef.current.send(
+      JSON.stringify({
+        type: "sequence",
+        frames,
+        timestamp: new Date().toISOString(),
+      })
+    );
+  }, []);
+
+  return { isConnected, prediction, error, sendLandmarks, sendSequence };
 }

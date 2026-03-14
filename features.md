@@ -327,7 +327,7 @@ User opens /practice
 
 ---
 
-## F14 — Holistic Landmark Upgrade
+## F14 — Hand + Pose Landmark Upgrade
 
 **Milestone:** M4
 
@@ -335,15 +335,15 @@ User opens /practice
 
 | ID | As a... | I want to... | So that... |
 |----|---------|-------------|-----------|
-| F14.1 | Developer | Capture full body landmarks (hands + pose + face) | The word classifier has the data it needs for dynamic gestures |
+| F14.1 | Developer | Capture hand + pose landmarks (no face) | The word classifier has the data it needs for dynamic gestures |
 
 ### Acceptance Criteria
 
-- [ ] Upgrade from MediaPipe HandLandmarker to HolisticLandmarker
-- [ ] Captures 543 landmarks (hands: 21×2, pose: 33, face: 468)
-- [ ] Hand-only mode still available for fingerspelling (extracts 63 floats from holistic output)
+- [ ] Add PoseLandmarker alongside existing HandLandmarker (both from `@mediapipe/tasks-vision`)
+- [ ] Word mode captures 75 landmarks (33 pose + 21 left hand + 21 right hand) × 3 = 225 floats/frame
+- [ ] Fingerspelling mode continues using HandLandmarker only (63 floats)
 - [ ] Mode toggle switches which landmarks are sent to backend
-- [ ] Holistic runs at 15+ FPS in-browser
+- [ ] Both landmarkers run at 15+ FPS in-browser
 
 ---
 
@@ -361,10 +361,10 @@ User opens /practice
 ### Acceptance Criteria
 
 - [ ] Training script loads PopSign ASL v1.0 (250 signs, pre-extracted landmarks)
-- [ ] Creates 30-frame sequences, normalised (centre on nose, scale by shoulder width)
+- [ ] Uses 10-frame mean-aggregated sequences, normalised (centre on nose, scale by shoulder width)
 - [ ] Bidirectional LSTM: 2 layers, 128 units, attention, dropout 0.3
 - [ ] Signer-independent split (never test on signers seen during training)
-- [ ] Exported to TFLite with INT8 quantisation
+- [ ] Exported to ONNX with INT8 quantisation via ONNX Runtime
 - [ ] Accuracy ≥ 80% top-1 on held-out set
 - [ ] Inference < 50ms on CPU
 
@@ -533,7 +533,7 @@ User opens /practice
 
 - [ ] MediaPipe runs in Web Worker (not blocking main thread)
 - [ ] Model files cached in IndexedDB (no re-download on revisit)
-- [ ] INT8 quantised TFLite model for word recognition
+- [ ] INT8 quantised ONNX model for word recognition
 - [ ] Frame skipping if processing falls behind: process every 2nd–3rd frame
 - [ ] Analytics: inference latency, prediction confidence distribution tracked
 

@@ -81,7 +81,7 @@
 
 | Step | Action | Expected Result |
 |------|--------|-----------------|
-| 1 | Navigate to `/conversation` or toggle to "Word Mode" | Word mode activated |
+| 1 | Toggle to "Word" mode on `/practice` page | Word mode activated, PoseLandmarker initialises |
 | 2 | Sign "hello" (wave) | Recording indicator (pulsing dot) appears during frame collection |
 | 3 | Complete the sign | "hello" appears with confidence: "hello (87%)" |
 | 4 | If auto-speak enabled | Browser speaks "hello" |

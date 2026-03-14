@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict
 class HealthResponse(BaseModel):
     status: str
     models_loaded: bool
+    word_model_loaded: bool = False
     version: str
 
 

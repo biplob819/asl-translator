@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
 
     FINGERSPELLING_MODEL_PATH: str = str(BACKEND_DIR / "models" / "fingerspelling_rf.joblib")
-    WORD_MODEL_PATH: str = str(BACKEND_DIR / "models" / "word_lstm.tflite")
+    WORD_MODEL_PATH: str = str(BACKEND_DIR / "models" / "word_lstm.onnx")
     FINGERSPELLING_LABEL_MAP_PATH: str = str(BACKEND_DIR / "ml" / "label_maps" / "fingerspelling_label_map.json")
     WORD_LABEL_MAP_PATH: str = str(BACKEND_DIR / "ml" / "label_maps" / "word_label_map.json")
 

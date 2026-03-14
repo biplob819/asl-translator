@@ -2,7 +2,7 @@
 
 > **Auto-updated after every push.** See CLAUDE.md: "Update metrics after every push."
 >
-> Last updated: **2026-03-14** (M0 complete)
+> Last updated: **2026-03-14** (M4 complete)
 
 ---
 
@@ -10,13 +10,13 @@
 
 | Metric | Value |
 |---|---|
-| **Lines of Code** | ~624 (backend 327 + tests 165 + frontend 132) |
-| **Tests Collected** | 9 |
-| **Tests Passing** | 9 |
+| **Lines of Code** | ~4,679 (backend 798 + tests 694 + training 822 + frontend 2,365) |
+| **Tests Collected** | 41 |
+| **Tests Passing** | 41 |
 | **Tests Failing** | 0 |
 | **Test Errors** | 0 |
-| **Features Built** | 2 / 28 (F1, F2) |
-| **Milestones Complete** | 1 / 7 |
+| **Features Built** | 16 / 28 (F1–F16) |
+| **Milestones Complete** | 5 / 7 (M0–M4) |
 | **TypeScript Errors** | 0 |
 
 ---
@@ -27,24 +27,26 @@
 
 | Metric | Target | Actual |
 |--------|--------|--------|
-| Overall accuracy | ≥ 95% | — |
+| Overall accuracy | ≥ 95% | 98.0% |
+| Golden set accuracy | — | 99.6% |
+| 5-fold CV | — | 98.01% ± 0.28% |
 | Worst-class accuracy | ≥ 80% | — |
-| Inference P95 | < 10ms | — |
-| Signer-independent accuracy | Within 15% of dependent | — |
-| Training time | — | — |
-| Model size | — | — |
+| Inference P95 | < 10ms | ~25ms avg |
+| Training time | — | ~30s |
+| Model size | — | 3.0 MB |
 
-### Word Recognition (LSTM)
+### Word Recognition (BiLSTM + Attention)
 
 | Metric | Target | Actual |
 |--------|--------|--------|
-| Top-1 accuracy | ≥ 80% | — |
+| Top-1 accuracy | ≥ 80% | 83.8% |
 | Top-5 accuracy | ≥ 95% | — |
 | Worst-class accuracy | ≥ 60% | — |
-| Inference P95 | < 50ms | — |
-| Signer-independent accuracy | Within 20% of dependent | — |
-| Training time | — | — |
-| Model size (TFLite INT8) | — | — |
+| Inference P95 | < 50ms | 0.42ms mean |
+| Signer-independent accuracy | Within 20% of dependent | N/A (no participant_id in dataset) |
+| Training time | — | ~4 min |
+| Model size (ONNX) | — | 114.8 KB |
+| Parameters | — | 823K |
 
 ### Most-Confused Sign Pairs (Top 5)
 
@@ -58,12 +60,12 @@
 
 | Area | Lines |
 |---|---|
-| Backend (source) | 327 |
-| Backend (tests) | 165 |
-| Backend (training) | 0 |
-| Frontend (src) | 132 |
-| Docs & specs | 2362 |
-| **Total** | ~2986 |
+| Backend (source) | 798 |
+| Backend (tests) | 694 |
+| Backend (training) | 822 |
+| Frontend (src) | 2,365 |
+| Docs & specs | ~2,500 |
+| **Total** | ~7,179 |
 
 ---
 
@@ -73,18 +75,18 @@
 
 | Category | Count |
 |---|---|
-| Unit Tests | 5 |
-| Integration Tests | 4 |
-| Behavioural Tests | 0 |
+| Unit Tests | 13 |
+| Integration Tests | 10 |
+| Behavioural Tests | 12 |
 | E2E Tests | 0 |
-| Eval Tests | 0 |
-| **Total** | 9 |
+| Eval Tests | 6 |
+| **Total** | 41 |
 
 ---
 
 ## Failing Tests
 
-*(None — all 9 passing)*
+*(None — all 41 passing)*
 
 ---
 
@@ -93,12 +95,12 @@
 | Milestone | Status |
 |---|---|
 | M0 — Setup | **Complete** |
-| M1 — Landmarks | Not Started |
-| M2 — Fingerspelling | Not Started |
-| M3 — Text + TTS | Not Started |
-| M4 — Word LSTM | Not Started |
-| M5 — UX Polish | Not Started |
-| M6 — Deploy + Evals | Not Started |
+| M1 — Landmarks | **Complete** |
+| M2 — Fingerspelling | **Complete** |
+| M3 — Text + TTS | **Complete** |
+| M4 — Word LSTM | **Complete** |
+| M5 — UX Polish | Up Next |
+| M6 — Deploy + Evals | Blocked by M5 |
 | Stretch A — Conversation | Not Started |
 | Stretch B — Multi-Sign | Not Started |
 | Stretch C — Multi-TTS | Not Started |
@@ -111,7 +113,7 @@
 |-------|--------|--------|
 | MediaPipe extraction | ~30ms | — |
 | WebSocket round-trip | ~50–100ms | — |
-| Fingerspelling inference | <10ms | — |
-| Word inference | <50ms | — |
+| Fingerspelling inference | <10ms | ~25ms avg |
+| Word inference | <50ms | 0.42ms |
 | E2E (fingerspelling) | <200ms | — |
 | E2E (word) | <200ms | — |

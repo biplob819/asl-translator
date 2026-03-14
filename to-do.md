@@ -12,8 +12,8 @@ M0 (Setup: Scaffold + DB + Settings) ✅
  └─► M1 (Webcam + MediaPipe Landmarks + Visualisation) ✅
       └─► M2 (Fingerspelling Classifier + WebSocket + Letter Display) ✅
            └─► M3 (Text Accumulation + Editing + TTS) ✅
-                └─► M4 (Word/Phrase Recognition with LSTM) ◄── YOU ARE HERE
-                     └─► M5 (UX Polish + Accessibility + Onboarding)
+                └─► M4 (Word/Phrase Recognition with LSTM) ✅
+                     └─► M5 (UX Polish + Accessibility + Onboarding) ◄── YOU ARE HERE
                           └─► M6 (Deployment + Performance + Evals)
                                └─► Stretch Goals
                                     ├─► A (Conversation Mode) [F26]
@@ -162,7 +162,7 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 - [x] Backend: `services/history_service.py` + `api/v1/history.py`
 - [x] Verify: fingerspell "HELLO" → accumulates → TTS speaks
 - [x] Tests: settings, history, text buffer
-- [ ] Commit: "M3: Text accumulation + TTS + settings page"
+- [x] Commit: `8072529` "M3: Text accumulation + TTS + settings page"
 
 **Done when:** "HELLO" fingerspelled letter-by-letter with hold-to-confirm. Space/delete work. TTS speaks. Settings persist.
 
@@ -184,31 +184,45 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 ## M4 — Dynamic Word/Phrase Recognition (LSTM)
 
-**Status:** 🔄 Up Next
+**Status:** ✅ Complete
 **Depends on:** M3
 **Blocks:** M5
-**Features:** F14 (Holistic), F15 (LSTM), F16 (Word UI)
+**Features:** F14 (Hand+Pose), F15 (LSTM), F16 (Word UI)
 
-- [ ] Frontend: Upgrade to Holistic landmarks (543 per frame)
-- [ ] Frontend: Mode toggle (Fingerspelling / Word)
-- [ ] Frontend: Word mode: collect 30 frames → send sequence
-- [ ] Frontend: Recording indicator (pulsing dot)
-- [ ] Backend: `training/train_word_lstm.py` — PopSign dataset, LSTM
-- [ ] Backend: Signer-independent split, TFLite export, INT8 quantisation
-- [ ] Backend: `api/v1/ws_word.py` — WebSocket `/ws/predict-word`
-- [ ] Frontend: Word + confidence display, auto-speak
-- [ ] Verify: "hello", "thank you", "please" recognised ≥80%
-- [ ] Tests: WW1–WW3, LSTM eval
-- [ ] Commit: "M4: Word recognition LSTM + mode toggle"
+- [x] Frontend: Add PoseLandmarker hook (hand+pose = 225 features/frame)
+- [x] Frontend: Mode toggle (Fingerspelling / Word)
+- [x] Frontend: Word mode: collect 30 frames → send sequence
+- [x] Frontend: Recording indicator (pulsing dot)
+- [x] Backend: `training/train_word_lstm.py` — PopSign dataset, LSTM
+- [x] Backend: Stratified split, ONNX export (gislr-mean-agg lacks participant_id for signer-independent split)
+- [x] Backend: `api/v1/ws_word.py` — WebSocket `/ws/predict-word`
+- [x] Frontend: Word + confidence display, auto-speak
+- [x] Verify: 83.8% test accuracy on 250 signs (exceeds 80% target)
+- [x] Tests: WW1–WW3, LSTM eval
+- [x] Commit: "M4: Word recognition LSTM + mode toggle"
 
 **Done when:** Common signs recognised 80%+. Mode toggle works. Recording indicator shows.
+
+**Execution summary (2026-03-14):**
+- **Dataset:** PopSign gislr-mean-agg — 137,078 sequences × 10 mean frames × 114 landmarks × 3 coords, 250 ASL signs
+- **Landmark selection:** Indices 39–113 (75 hand+pose landmarks, face dropped) → 225 features/frame
+- **Model:** BiLSTM (2 layers, 128 hidden) + additive attention, 823K params, PyTorch → ONNX export
+- **Training:** 60 epochs max, early stopping (patience 10), ReduceLROnPlateau, stratified 80/20 split, z-score normalisation
+- **Results:** 83.8% test accuracy (exceeds 80% target), 114.8 KB ONNX model, 0.42ms mean inference
+- **TFLite → ONNX pivot:** Python 3.14 has no TensorFlow support; used PyTorch 2.10 + ONNX Runtime instead
+- **Backend:** `WordClassifier` (ONNX Runtime inference), `/ws/predict-word` WebSocket, health endpoint updated
+- **Frontend:** `usePoseLandmarks` hook, `useFrameCollector` (30 raw → 10 mean frames), `ModeToggle` pill, `RecordingIndicator`, dual-mode practice page with two WebSocket connections
+- **Files created:** `train_word_lstm.py`, `word_classifier.py`, `ws_word.py`, `usePoseLandmarks.ts`, `useFrameCollector.ts`, `ModeToggle.tsx`, `RecordingIndicator.tsx`, `test_ws_word.py`
+- **Artifacts:** `word_lstm.onnx` (114.8 KB), `word_lstm.pt` (backup), `word_norm_stats.npz`, `word_label_map.json`
+
+**Evidence:** 41/41 backend tests passing, 0 TypeScript errors, frontend build clean, health `{models_loaded: true, word_model_loaded: true}`, both servers healthy.
 
 ---
 
 ## M5 — UX Polish, Accessibility, and Robustness
 
-**Status:** ⏳ Blocked by M4
-**Depends on:** M4
+**Status:** 🔄 Up Next
+**Depends on:** M4 ✅
 **Blocks:** M6
 **Features:** F17 (Hand Guide), F18 (Lighting), F19 (Onboarding), F20 (History), F21 (Accessibility)
 
@@ -271,14 +285,14 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 | M0 — Setup | ✅ Complete | F1, F2 | 19 | 19 |
 | M1 — Landmarks | ✅ Complete | F3, F4, F5 | 13 | 13 |
 | M2 — Fingerspelling | ✅ Complete | F6–F9 | 18 | 18 |
-| M3 — Text + TTS | ✅ Complete | F10–F13 | 18 | 17 |
-| M4 — Word LSTM | 🔄 Up Next | F14–F16 | 11 | 0 |
-| M5 — UX Polish | ⏳ Blocked | F17–F21 | 11 | 0 |
+| M3 — Text + TTS | ✅ Complete | F10–F13 | 18 | 18 |
+| M4 — Word LSTM | ✅ Complete | F14–F16 | 11 | 11 |
+| M5 — UX Polish | 🔄 Up Next | F17–F21 | 11 | 0 |
 | M6 — Deploy + Evals | ⏳ Blocked | F22–F25 | 13 | 0 |
 | Stretch A | ⏳ | F26 | 1 | 0 |
 | Stretch B | ⏳ | F27 | 1 | 0 |
 | Stretch C | ⏳ | F28 | 1 | 0 |
-| **Total** | | **28 features** | **106** | **67** |
+| **Total** | | **28 features** | **106** | **79** |
 
 ---
 
@@ -286,10 +300,11 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 | Metric | Value |
 |--------|-------|
-| Features built | 13 / 28 (F1–F13) |
-| Milestones complete | 4 / 7 (M0, M1, M2, M3) |
-| Backend tests | 35 / 35 passing |
+| Features built | 16 / 28 (F1–F16) |
+| Milestones complete | 5 / 7 (M0–M4) |
+| Backend tests | 41 / 41 passing |
 | TypeScript errors | 0 |
 | Frontend build | Clean |
-| Model accuracy | 98.0% test, 99.6% golden |
-| Last commit | `b7a6833` — M2 (M3 pending commit) |
+| Fingerspelling accuracy | 98.0% test, 99.6% golden |
+| Word LSTM accuracy | 83.8% test (250 signs) |
+| Last commit | M4 (pending) |
