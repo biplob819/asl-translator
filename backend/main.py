@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.health import router as health_router
+from api.v1.history import router as history_router
 from api.v1.settings import router as settings_router
 from api.v1.ws_fingerspelling import router as ws_fingerspelling_router
 from core.config import settings
@@ -55,5 +56,6 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api/v1", tags=["health"])
+app.include_router(history_router, prefix="/api/v1", tags=["history"])
 app.include_router(settings_router, prefix="/api/v1", tags=["settings"])
 app.include_router(ws_fingerspelling_router, tags=["websocket"])

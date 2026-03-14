@@ -31,3 +31,32 @@ class SettingsUpdateRequest(BaseModel):
 
 class SettingsUpdateResponse(BaseModel):
     updated: list[SettingOut]
+
+
+# --- History schemas ---
+
+
+class HistoryCreate(BaseModel):
+    text: str
+    mode: str
+    confidence_avg: float
+    signs_count: int
+
+
+class HistoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    text: str
+    mode: str
+    confidence_avg: float
+    signs_count: int
+    created_at: str
+
+
+class HistoryListResponse(BaseModel):
+    history: list[HistoryOut]
+
+
+class HistoryDeleteResponse(BaseModel):
+    deleted: bool

@@ -1,7 +1,28 @@
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background">
-      <main className="flex flex-col items-center gap-8 text-center">
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* Header */}
+      <header className="flex items-center justify-between border-b border-border px-6 py-3">
+        <span className="text-sm font-semibold text-text-primary">
+          ASL Translator
+        </span>
+        <div className="flex items-center gap-3">
+          <a
+            href="/practice"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            Practice
+          </a>
+          <a
+            href="/settings"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            Settings
+          </a>
+        </div>
+      </header>
+
+      <main className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
         <h1 className="text-4xl font-semibold tracking-tight text-text-primary">
           ASL Translator
         </h1>

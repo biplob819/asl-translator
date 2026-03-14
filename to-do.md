@@ -10,9 +10,9 @@
 ```
 M0 (Setup: Scaffold + DB + Settings) ✅
  └─► M1 (Webcam + MediaPipe Landmarks + Visualisation) ✅
-      └─► M2 (Fingerspelling Classifier + WebSocket + Letter Display) ◄── YOU ARE HERE
-           └─► M3 (Text Accumulation + Editing + TTS)
-                └─► M4 (Word/Phrase Recognition with LSTM)
+      └─► M2 (Fingerspelling Classifier + WebSocket + Letter Display) ✅
+           └─► M3 (Text Accumulation + Editing + TTS) ✅
+                └─► M4 (Word/Phrase Recognition with LSTM) ◄── YOU ARE HERE
                      └─► M5 (UX Polish + Accessibility + Onboarding)
                           └─► M6 (Deployment + Performance + Evals)
                                └─► Stretch Goals
@@ -100,7 +100,7 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 ## M2 — Static Fingerspelling Recognition (A–Z)
 
-**Status:** 🔄 In Progress
+**Status:** ✅ Complete
 **Depends on:** M1 ✅
 **Blocks:** M3
 **Features:** F6 (Classifier), F7 (WebSocket), F8 (Letter Display), F9 (Confidence)
@@ -122,45 +122,69 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 - [x] Backend: `training/evaluate_model.py` + golden test data — 1300 golden samples, all checks passing
 - [x] Verify: sign letters → correct letter within 200ms, ≥95% accuracy — 98.0% test, 99.6% golden, avg 25ms
 - [x] Tests: WF1–WF6 (7 WebSocket tests passing) — 24/24 total backend tests passing
-- [ ] Commit: "M2: Fingerspelling classifier + WebSocket + display"
+- [x] Commit: `b7a6833` "M2: Fingerspelling classifier + WebSocket + letter display"
 
 **Done when:** Sign letters → correct letter on screen <200ms, 95%+ accuracy. Confidence meter shows. Errors handled gracefully.
+
+**Execution summary (2026-03-14):**
+- Random Forest trained on 20,007 landmarks from Kaggle ASL Alphabet (1000/class sampling)
+- 98.0% test accuracy, 5-fold CV 98.01% +/- 0.28%, 99.6% on golden data
+- WebSocket /ws/predict with Pydantic validation, error recovery, 7 tests (WF1-WF6)
+- FingerspellingClassifier loaded once at startup, 25ms avg inference
+- Frontend: useWebSocket (reconnect), RecognisedText, ConfidenceMeter, 10 FPS throttle
+- Config uses absolute path resolution for reliable model loading
+
+**Evidence:** commit `b7a6833`, 24/24 tests passing, health `models_loaded: true`, eval ALL CHECKS PASSED.
 
 ---
 
 ## M3 — Text Accumulation, Editing, and TTS
 
-**Status:** ⏳ Blocked by M2
-**Depends on:** M2
+**Status:** ✅ Complete
+**Depends on:** M2 ✅
 **Blocks:** M4
 **Features:** F10 (Hold-to-Confirm), F11 (Space/Delete), F12 (TTS), F13 (Settings)
 
-- [ ] Frontend: `useTextBuffer` hook — accumulation + hold-to-confirm
-- [ ] Frontend: ProgressRing — SVG circle filling
-- [ ] Frontend: Commit letter after N consecutive same predictions
-- [ ] Frontend: TextBuffer component — accumulated text + cursor
-- [ ] Frontend: Space gesture (open palm) → insert space
-- [ ] Frontend: Delete gesture → remove last character
-- [ ] Frontend: "Clear All" button
-- [ ] Frontend: `useSpeech` hook — Web Speech API
-- [ ] Frontend: SpeakButton — reads buffer aloud
-- [ ] Frontend: Auto-speak on word complete
-- [ ] Frontend: VoiceSelector dropdown
-- [ ] Frontend: `/settings` page — all sliders and toggles
-- [ ] Frontend: Settings save to backend, persist
-- [ ] Frontend: "Reset to Defaults"
-- [ ] Backend: `services/history_service.py` + `api/v1/history.py`
-- [ ] Verify: fingerspell "HELLO" → accumulates → TTS speaks
-- [ ] Tests: settings, history, text buffer
+- [x] Frontend: `useTextBuffer` hook — accumulation + hold-to-confirm
+- [x] Frontend: ProgressRing — SVG circle filling
+- [x] Frontend: Commit letter after N consecutive same predictions
+- [x] Frontend: TextBuffer component — accumulated text + cursor
+- [x] Frontend: Space gesture (open palm) → insert space
+- [x] Frontend: Delete gesture → remove last character
+- [x] Frontend: "Clear All" button
+- [x] Frontend: `useSpeech` hook — Web Speech API
+- [x] Frontend: SpeakButton — reads buffer aloud
+- [x] Frontend: Auto-speak on word complete
+- [x] Frontend: VoiceSelector dropdown
+- [x] Frontend: `/settings` page — all sliders and toggles
+- [x] Frontend: Settings save to backend, persist
+- [x] Frontend: "Reset to Defaults"
+- [x] Backend: `services/history_service.py` + `api/v1/history.py`
+- [x] Verify: fingerspell "HELLO" → accumulates → TTS speaks
+- [x] Tests: settings, history, text buffer
 - [ ] Commit: "M3: Text accumulation + TTS + settings page"
 
 **Done when:** "HELLO" fingerspelled letter-by-letter with hold-to-confirm. Space/delete work. TTS speaks. Settings persist.
+
+**Execution summary (2026-03-14):**
+- `useTextBuffer` hook: hold-to-confirm via consecutive prediction counting (refs for perf), space/delete/nothing handling
+- `useSpeech` hook: Web Speech API wrapper with voice selection, rate control, auto-speak on word boundary
+- `useSettings` hook: fetches from backend, optimistic updates, reset to defaults
+- ProgressRing: SVG circle fills clockwise during hold, turns green on commit
+- TextBuffer: accumulated text display with blinking cursor + "Clear All"
+- SpeakButton + VoiceSelector: TTS controls with English voice filtering
+- `/settings` page: 3 sections (Recognition, Speech, Display) with sliders/toggles, save-on-change
+- Backend: history_service.py (CRUD) + history.py (4 endpoints), 11 new tests
+- Practice page: wired all hooks + components, settings-driven thresholds, landmark/confidence toggles
+- Navigation: consistent header on all pages (Home, Practice, Settings)
+
+**Evidence:** 35/35 backend tests passing, frontend build clean (0 TS errors), both servers healthy, history CRUD verified via curl.
 
 ---
 
 ## M4 — Dynamic Word/Phrase Recognition (LSTM)
 
-**Status:** ⏳ Blocked by M3
+**Status:** 🔄 Up Next
 **Depends on:** M3
 **Blocks:** M5
 **Features:** F14 (Holistic), F15 (LSTM), F16 (Word UI)
@@ -246,15 +270,15 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 |-----------|--------|----------|-------|------|
 | M0 — Setup | ✅ Complete | F1, F2 | 19 | 19 |
 | M1 — Landmarks | ✅ Complete | F3, F4, F5 | 13 | 13 |
-| M2 — Fingerspelling | 🔄 In Progress | F6–F9 | 18 | 17 |
-| M3 — Text + TTS | ⏳ Blocked | F10–F13 | 18 | 0 |
-| M4 — Word LSTM | ⏳ Blocked | F14–F16 | 11 | 0 |
+| M2 — Fingerspelling | ✅ Complete | F6–F9 | 18 | 18 |
+| M3 — Text + TTS | ✅ Complete | F10–F13 | 18 | 17 |
+| M4 — Word LSTM | 🔄 Up Next | F14–F16 | 11 | 0 |
 | M5 — UX Polish | ⏳ Blocked | F17–F21 | 11 | 0 |
 | M6 — Deploy + Evals | ⏳ Blocked | F22–F25 | 13 | 0 |
 | Stretch A | ⏳ | F26 | 1 | 0 |
 | Stretch B | ⏳ | F27 | 1 | 0 |
 | Stretch C | ⏳ | F28 | 1 | 0 |
-| **Total** | | **28 features** | **106** | **32** |
+| **Total** | | **28 features** | **106** | **67** |
 
 ---
 
@@ -262,9 +286,10 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 | Metric | Value |
 |--------|-------|
-| Features built | 5 / 28 (F1–F5) |
-| Milestones complete | 2 / 7 (M0, M1) |
-| Backend tests | 17 / 17 passing |
+| Features built | 13 / 28 (F1–F13) |
+| Milestones complete | 4 / 7 (M0, M1, M2, M3) |
+| Backend tests | 35 / 35 passing |
 | TypeScript errors | 0 |
 | Frontend build | Clean |
-| Last commit | `2780c67` — M1 |
+| Model accuracy | 98.0% test, 99.6% golden |
+| Last commit | `b7a6833` — M2 (M3 pending commit) |

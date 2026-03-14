@@ -51,3 +51,39 @@ export interface LandmarkSequenceMessage {
   frame_count: number;
   timestamp: string;
 }
+
+// --- History types ---
+
+export interface HistoryCreate {
+  text: string;
+  mode: string;
+  confidence_avg: number;
+  signs_count: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  text: string;
+  mode: string;
+  confidence_avg: number;
+  signs_count: number;
+  created_at: string;
+}
+
+export interface HistoryListResponse {
+  history: HistoryEntry[];
+}
+
+// --- Parsed settings (typed values, not raw strings) ---
+
+export interface AppSettings {
+  confidenceThreshold: number;
+  holdFrames: number;
+  ttsEnabled: boolean;
+  ttsVoice: string;
+  ttsRate: number;
+  sendFps: number;
+  showLandmarks: boolean;
+  showConfidence: boolean;
+  wordFrameBuffer: number;
+}
