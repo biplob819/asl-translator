@@ -78,7 +78,17 @@ This is NOT a changelog. This is a **pattern library of mistakes to avoid and pr
 
 ## Category: Process / Workflow
 
-### (No lessons yet — will populate as sessions progress)
+### Tick To-Do Immediately After Each Task
+**Pattern:** To-do checkboxes were left unticked until end of milestone, making the live tracker stale.
+**What happens:** `to-do.md` becomes unreliable as a progress indicator. User has to ask "what's actually done?"
+**Rule:** After completing ANY task, immediately tick its checkbox in `to-do.md`. Update the Progress Summary table counts. Never batch checkbox updates.
+**Date:** 2026-03-14
+
+### Design System Lives in spec.md, Not a Separate File
+**Pattern:** Design system was created as a standalone `design-system.md` file.
+**What happens:** Fragmented documentation — developers check spec.md but miss design decisions in a separate file.
+**Rule:** Keep the design system as Section 12 within `spec.md`. No separate design-system.md file.
+**Date:** 2026-03-14
 
 ---
 

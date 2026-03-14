@@ -1,15 +1,15 @@
 # ASL Translator — Milestone To-Do
 
-> **Live checklist** — Update as milestones are completed.
-> Last updated: 2026-03-11 (v1 — planning phase)
+> **Live checklist** — Ticked immediately after each task is completed.
+> Last updated: 2026-03-14
 
 ---
 
 ## Dependency Graph
 
 ```
-M0 (Setup: Scaffold + DB + Settings)
- └─► M1 (Webcam + MediaPipe Landmarks + Visualisation)
+M0 (Setup: Scaffold + DB + Settings) ✅
+ └─► M1 (Webcam + MediaPipe Landmarks + Visualisation) 🔄 ◄── YOU ARE HERE
       └─► M2 (Fingerspelling Classifier + WebSocket + Letter Display)
            └─► M3 (Text Accumulation + Editing + TTS)
                 └─► M4 (Word/Phrase Recognition with LSTM)
@@ -27,7 +27,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M0 — Project Setup
 
-**Status:** `[x] Complete`
+**Status:** ✅ Complete
 **Depends on:** Nothing
 **Blocks:** M1
 **Features:** F1 (Scaffold), F2 (DB + Settings)
@@ -54,34 +54,30 @@ M0 (Setup: Scaffold + DB + Settings)
 
 **Done when:** Next.js at :3000. Health OK at :8000. 2 tables via Alembic. Defaults seeded. Settings CRUD works.
 
-**Execution summary (2026-03-14):**
-- Backend: FastAPI with async SQLAlchemy, 9 default settings seeded at startup, health + settings endpoints working
-- Frontend: Next.js 14+ with TypeScript strict, Tailwind dark theme, types matching backend schemas
-- DB: SQLite via Alembic async migration — `settings`, `recognition_history`, `alembic_version` tables
-- Tests: 9 passing (health ×2, tables ×3, settings ×4) in 0.30s
-- TypeScript: zero errors (`tsc --noEmit` clean)
+**Evidence:** commit `832ec3f`, 9 tests passing, health endpoint returns OK.
 
 ---
 
 ## M1 — Webcam + MediaPipe Landmark Visualisation
 
-**Status:** `[ ] Not Started`
+**Status:** 🔄 In Progress (code done, needs verify + commit)
 **Depends on:** M0
 **Blocks:** M2
 **Features:** F3 (Webcam), F4 (Landmarks), F5 (Normalisation)
 
-- [ ] Frontend: WebcamFeed component using `react-webcam`
-- [ ] Frontend: Camera permission request + error on denial
-- [ ] Frontend: Import `@mediapipe/tasks-vision`, init HandLandmarker
-- [ ] Frontend: `useMediaPipe` hook — init, detect, extract
-- [ ] Frontend: LandmarkOverlay — canvas with coloured dots + connections
-- [ ] Frontend: "No hand detected" message
-- [ ] Frontend: Raw JSON display (toggleable)
-- [ ] Backend: `ml/normalisation.py` — normalise function
-- [ ] Frontend: `lib/landmarks.ts` — matching normalisation
-- [ ] Tests: normalisation unit tests (wrist origin, bounded)
-- [ ] Verify: dots track hand at 20+ FPS
-- [ ] Commit: "M1: Webcam + MediaPipe landmarks + normalisation"
+- [x] Frontend: WebcamFeed component using `react-webcam` — `components/camera/WebcamFeed.tsx` exists
+- [x] Frontend: Camera permission request + error on denial — `components/camera/CameraPermissionError.tsx` exists
+- [x] Frontend: Import `@mediapipe/tasks-vision`, init HandLandmarker — in `useMediaPipe.ts`
+- [x] Frontend: `useMediaPipe` hook — init, detect, extract — `hooks/useMediaPipe.ts` exists (130 lines)
+- [x] Frontend: LandmarkOverlay — canvas with coloured dots + connections — `components/camera/LandmarkOverlay.tsx` exists
+- [x] Frontend: "No hand detected" message — in `practice/page.tsx`
+- [x] Frontend: Raw JSON display (toggleable) — in `practice/page.tsx`
+- [x] Backend: `ml/normalisation.py` — normalise function — exists (47 lines)
+- [x] Frontend: `lib/landmarks.ts` — matching normalisation — exists (106 lines)
+- [x] Tests: normalisation unit tests (wrist origin, bounded) — `test_normalisation.py` 8 tests passing
+- [x] Design system: Notion-style B&W theme (Inter + IBM Plex Mono, semantic CSS tokens) — in globals.css + spec.md §12
+- [x] Verify: dots track hand at 20+ FPS — confirmed 2026-03-14
+- [ ] Commit: "M1: Webcam + MediaPipe landmarks + normalisation + design system"
 
 **Done when:** Coloured dots track hand 20+ FPS. "No hand detected" works. Normalisation tests pass.
 
@@ -89,7 +85,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M2 — Static Fingerspelling Recognition (A–Z)
 
-**Status:** `[ ] Not Started`
+**Status:** ⏳ Blocked by M1
 **Depends on:** M1
 **Blocks:** M3
 **Features:** F6 (Classifier), F7 (WebSocket), F8 (Letter Display), F9 (Confidence)
@@ -119,7 +115,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M3 — Text Accumulation, Editing, and TTS
 
-**Status:** `[ ] Not Started`
+**Status:** ⏳ Blocked by M2
 **Depends on:** M2
 **Blocks:** M4
 **Features:** F10 (Hold-to-Confirm), F11 (Space/Delete), F12 (TTS), F13 (Settings)
@@ -149,7 +145,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M4 — Dynamic Word/Phrase Recognition (LSTM)
 
-**Status:** `[ ] Not Started`
+**Status:** ⏳ Blocked by M3
 **Depends on:** M3
 **Blocks:** M5
 **Features:** F14 (Holistic), F15 (LSTM), F16 (Word UI)
@@ -172,7 +168,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M5 — UX Polish, Accessibility, and Robustness
 
-**Status:** `[ ] Not Started`
+**Status:** ⏳ Blocked by M4
 **Depends on:** M4
 **Blocks:** M6
 **Features:** F17 (Hand Guide), F18 (Lighting), F19 (Onboarding), F20 (History), F21 (Accessibility)
@@ -195,7 +191,7 @@ M0 (Setup: Scaffold + DB + Settings)
 
 ## M6 — Deployment and Performance
 
-**Status:** `[ ] Not Started`
+**Status:** ⏳ Blocked by M5
 **Depends on:** M5
 **Blocks:** Stretch Goals
 **Features:** F22 (Deploy), F23 (Performance), F24 (Evals), F25 (Config)
@@ -233,14 +229,27 @@ M0 (Setup: Scaffold + DB + Settings)
 
 | Milestone | Status | Features | Tasks | Done |
 |-----------|--------|----------|-------|------|
-| M0 — Setup | **Complete** | F1, F2 | 19 | 18 |
-| M1 — Landmarks | Not Started | F3, F4, F5 | 12 | 0 |
-| M2 — Fingerspelling | Not Started | F6–F9 | 17 | 0 |
-| M3 — Text + TTS | Not Started | F10–F13 | 17 | 0 |
-| M4 — Word LSTM | Not Started | F14–F16 | 11 | 0 |
-| M5 — UX Polish | Not Started | F17–F21 | 11 | 0 |
-| M6 — Deploy + Evals | Not Started | F22–F25 | 13 | 0 |
-| Stretch A | Not Started | F26 | 2 | 0 |
-| Stretch B | Not Started | F27 | 2 | 0 |
-| Stretch C | Not Started | F28 | 2 | 0 |
-| **Total** | | **28 features** | **106** | **0** |
+| M0 — Setup | ✅ Complete | F1, F2 | 19 | 19 |
+| M1 — Landmarks | 🔄 In Progress | F3, F4, F5 | 13 | 11 |
+| M2 — Fingerspelling | ⏳ Blocked | F6–F9 | 18 | 0 |
+| M3 — Text + TTS | ⏳ Blocked | F10–F13 | 18 | 0 |
+| M4 — Word LSTM | ⏳ Blocked | F14–F16 | 11 | 0 |
+| M5 — UX Polish | ⏳ Blocked | F17–F21 | 11 | 0 |
+| M6 — Deploy + Evals | ⏳ Blocked | F22–F25 | 13 | 0 |
+| Stretch A | ⏳ | F26 | 1 | 0 |
+| Stretch B | ⏳ | F27 | 1 | 0 |
+| Stretch C | ⏳ | F28 | 1 | 0 |
+| **Total** | | **28 features** | **106** | **30** |
+
+---
+
+## Metrics
+
+| Metric | Value |
+|--------|-------|
+| Features built | 5 / 28 (F1–F5) |
+| Milestones complete | 1 / 7 (M0) |
+| Backend tests | 17 / 17 passing |
+| TypeScript errors | 0 |
+| Frontend build | Clean |
+| Last commit | `0c23091` — M0 |

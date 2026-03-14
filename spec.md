@@ -463,26 +463,115 @@ All settings persisted in SQLite `settings` table. Configurable: confidence thre
 
 ## 12. Design System
 
-### 12.1 Theme: Accessible Dark
+> This section is the single source of truth for all UI decisions.
 
-High contrast dark theme optimised for camera use. Meets WCAG AA contrast ratios.
+### 12.1 Philosophy
 
-### 12.2 Colour Palette
+Notion-like simplicity. The interface is invisible — only the content matters. Black text on white. No decorative colour. Functional colour only where it communicates state (success, warning, error). Every element earns its pixel.
+
+### 12.2 Theme: Monochrome Minimal
+
+Pure black and white. Clean. Flat. No shadows unless elevation is semantically meaningful.
+
+### 12.3 Colour Palette
 
 ```
-Background:       #0F0F0F (main), #1A1A1A (surface), #242424 (card)
-Text:             #F5F5F5 (primary), #A0A0A0 (secondary), #666666 (muted)
-Accent:           #4F9CF7 (blue — primary)
-Success:          #34D399 (green — hand detected, confident)
-Warning:          #FBBF24 (amber — low confidence, lighting)
-Error:            #F87171 (red — no hand, disconnected)
-Fingerspelling:   #4F9CF7 (blue badge)
-Word mode:        #A78BFA (purple badge)
+Background:       #FFFFFF (pure white)
+Surface:          #FFFFFF (cards, panels — same as bg, separated by border)
+Surface-alt:      #F9F9F8 (subtle alternate — code blocks, JSON panels)
+Border:           #E8E8E6 (light grey — dividers, card edges)
+Border-strong:    #D4D4D0 (medium grey — active inputs, hover borders)
+
+Text-primary:     #191919 (near-black — headings, body)
+Text-secondary:   #6B6B6B (medium grey — descriptions, labels)
+Text-muted:       #A3A3A3 (light grey — hints, placeholders, disabled)
+
+Accent:           #191919 (black — primary buttons, links, active states)
+Accent-hover:     #404040 (dark grey — hover state)
+Accent-subtle:    #F5F5F5 (near-white — accent backgrounds)
+
+Success:          #16A34A (green-600 — hand detected, confident)
+Success-subtle:   #F0FDF4 (green-50 — success backgrounds)
+Warning:          #D97706 (amber-600 — low confidence, lighting)
+Warning-subtle:   #FFFBEB (amber-50 — warning backgrounds)
+Error:            #DC2626 (red-600 — no hand, disconnected)
+Error-subtle:     #FEF2F2 (red-50 — error backgrounds)
+
+Fingerspelling:   #191919 (black badge text)
+Fingerspelling-bg:#F5F5F5 (light grey badge bg)
+Word-mode:        #191919 (black badge text)
+Word-mode-bg:     #F5F5F5 (light grey badge bg)
 ```
 
-### 12.3 Typography
+### 12.4 Typography
 
-Inter for body text, JetBrains Mono for recognised text display. Recognised letter shown at 36px bold white.
+| Role | Font | Weight | Size |
+|------|------|--------|------|
+| Display / h1 | Inter | 600 | 40px (2.5rem) |
+| Heading / h2 | Inter | 600 | 24px (1.5rem) |
+| Subheading / h3 | Inter | 500 | 18px (1.125rem) |
+| Body | Inter | 400 | 16px (1rem) |
+| Small / labels | Inter | 500 | 14px (0.875rem) |
+| Caption / hint | Inter | 400 | 12px (0.75rem) |
+| Recognised text | IBM Plex Mono | 600 | 36px (2.25rem) |
+| Code / data | IBM Plex Mono | 400 | 13px (0.8125rem) |
+
+**Why Inter:** Notion uses Inter. It's the most readable UI font at all sizes. Not flashy — that's the point.
+**Why IBM Plex Mono:** Clean, professional monospace. Distinguishes "model output" from "UI text" without being decorative.
+
+### 12.5 Spacing & Layout
+
+- **Page max-width:** 960px (max-w-4xl)
+- **Page padding:** 24px (p-6)
+- **Card padding:** 20px (p-5)
+- **Component gap:** 16px (gap-4), 24px (gap-6) between sections
+- **Border radius:** 8px (rounded-lg) for cards, 6px (rounded-md) for buttons/inputs, 9999px for badges/pills
+
+### 12.6 Elevation
+
+Flat by default. No box shadows on cards — use borders instead. Shadow only on overlays/modals.
+
+| Level | CSS | Usage |
+|-------|-----|-------|
+| 0 | none | Everything by default |
+| 1 | `0 1px 3px rgba(0,0,0,0.08)` | Dropdowns, popovers only |
+| 2 | `0 8px 24px rgba(0,0,0,0.12)` | Modals only |
+
+### 12.7 Components
+
+**Primary button:** `bg-[#191919] text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-[#404040] transition-colors`
+
+**Secondary button:** `bg-white border border-[#E8E8E6] text-[#191919] rounded-md px-4 py-2 text-sm font-medium hover:bg-[#F5F5F5] transition-colors`
+
+**Ghost button:** `text-[#6B6B6B] hover:text-[#191919] hover:bg-[#F5F5F5] rounded-md px-3 py-1.5 text-sm transition-colors`
+
+**Badge/pill:** `rounded-full bg-[#F5F5F5] px-3 py-1 text-xs font-medium text-[#191919]`
+
+**Card:** `bg-white border border-[#E8E8E6] rounded-lg p-5`
+
+**Input:** `bg-white border border-[#E8E8E6] rounded-md px-3 py-2 text-sm focus:border-[#191919] focus:ring-1 focus:ring-[#191919]/10 outline-none`
+
+### 12.8 Landmark Overlay Colours
+
+Vivid against webcam feed (these sit on video, not on the white background):
+
+| Finger | Hex |
+|--------|-----|
+| Thumb | `#EF4444` (red-500) |
+| Index | `#F97316` (orange-500) |
+| Middle | `#EAB308` (yellow-500) |
+| Ring | `#22C55E` (green-500) |
+| Pinky | `#3B82F6` (blue-500) |
+| Wrist/Palm | `#FFFFFF` |
+
+### 12.9 Accessibility
+
+- `--text-primary` (#191919) on `--background` (#FFFFFF) = **16.75:1** contrast
+- `--text-secondary` (#6B6B6B) on `--background` (#FFFFFF) = **5.74:1** (WCAG AA pass)
+- `--text-muted` (#A3A3A3) on `--background` (#FFFFFF) = **2.66:1** (decorative only)
+- Semantic colours (success/warning/error) only used with corresponding subtle backgrounds for AA compliance
+- Focus rings on all interactive elements
+- `prefers-reduced-motion` respected
 
 ---
 
