@@ -43,6 +43,13 @@ desktop.ini
 *.pkl
 *.onnx
 
+# Training datasets (large, downloaded via Kaggle)
+backend/training/datasets/
+backend/training/*.task
+
+# Kaggle credentials
+.kaggle/
+
 # Coverage
 htmlcov/
 .coverage

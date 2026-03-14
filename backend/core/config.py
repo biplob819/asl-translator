@@ -1,4 +1,8 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
@@ -12,10 +16,10 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = "http://localhost:3000"
     APP_VERSION: str = "1.0.0"
 
-    FINGERSPELLING_MODEL_PATH: str = "models/fingerspelling_rf.joblib"
-    WORD_MODEL_PATH: str = "models/word_lstm.tflite"
-    FINGERSPELLING_LABEL_MAP_PATH: str = "ml/label_maps/fingerspelling_label_map.json"
-    WORD_LABEL_MAP_PATH: str = "ml/label_maps/word_label_map.json"
+    FINGERSPELLING_MODEL_PATH: str = str(BACKEND_DIR / "models" / "fingerspelling_rf.joblib")
+    WORD_MODEL_PATH: str = str(BACKEND_DIR / "models" / "word_lstm.tflite")
+    FINGERSPELLING_LABEL_MAP_PATH: str = str(BACKEND_DIR / "ml" / "label_maps" / "fingerspelling_label_map.json")
+    WORD_LABEL_MAP_PATH: str = str(BACKEND_DIR / "ml" / "label_maps" / "word_label_map.json")
 
     @property
     def allowed_origins_list(self) -> list[str]:
