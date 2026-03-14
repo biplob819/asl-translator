@@ -50,7 +50,7 @@ M0 (Setup: Scaffold + DB + Settings)
 - [x] Create `.env.example`, `.gitignore`
 - [x] Verify: frontend `:3000`, backend `:8000` health OK, tables + defaults
 - [x] Write tests (health, tables, settings CRUD)
-- [ ] Commit: "M0: Project scaffold with DB, settings, health endpoint"
+- [x] Commit: "M0: Project scaffold with DB, settings, health endpoint"
 
 **Done when:** Next.js at :3000. Health OK at :8000. 2 tables via Alembic. Defaults seeded. Settings CRUD works.
 
