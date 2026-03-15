@@ -150,6 +150,23 @@ All 28 features (F1–F28) implemented across 7 milestones + 3 stretch goals. Co
 
 ---
 
+## Code Review Findings (Fixed)
+
+Two automated code review agents identified 7 issues. All high-priority items were fixed:
+
+| # | Severity | File | Issue | Status |
+|---|----------|------|-------|--------|
+| 1 | Critical | `ws_conversation.py` | `punctuation_sent` guard reset in same iteration — double punctuation possible | **Fixed** — reset moved inside successful classification blocks |
+| 2 | Critical | `useConversation.ts` | Stale closure on `subMode` in `feedLandmarks` callback | **Fixed** — added `subModeRef` mirror, removed state from deps |
+| 3 | Critical | `model_registry.py` | Only `FileNotFoundError` caught — other load errors crash endpoint | **Fixed** — broadened to `Exception` |
+| 4 | Important | `translate.py` | No `text` length limit — burns external API quota | **Fixed** — added `max_length=500` via Pydantic Field |
+| 5 | Important | `languages.py` | Non-ValueError exceptions from `switch_language` unhandled | **Fixed** — added catch for `Exception` → 500 |
+| 6 | Important | `ws_conversation.py` | Pydantic `type` field was unconstrained `str` | **Fixed** — changed to `Literal["landmarks"]` / `Literal["sequence"]` |
+| 7 | Important | `conftest.py` | Silent exception suppression masks CI failures | **Fixed** — added `warnings.warn()` for visibility |
+| 8 | Important | `useConversation.ts` | Constants inside hook body defeat `useCallback` memoisation | **Fixed** — moved to module scope |
+
+---
+
 ## Recommendations for Future Work
 
 1. **Train BSL/ISL models** — Infrastructure is ready, just needs training data and models

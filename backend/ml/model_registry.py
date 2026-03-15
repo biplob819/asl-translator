@@ -95,7 +95,7 @@ class SignLanguageRegistry:
                 clf.load()
                 loaded.fingerspelling = clf
                 logger.info(f"Loaded {code} fingerspelling model")
-            except FileNotFoundError as e:
+            except Exception as e:
                 logger.warning(f"Failed to load {code} fingerspelling model: {e}")
 
         # Load word model
@@ -109,7 +109,7 @@ class SignLanguageRegistry:
                 word_clf.load()
                 loaded.word = word_clf
                 logger.info(f"Loaded {code} word model")
-            except FileNotFoundError as e:
+            except Exception as e:
                 logger.warning(f"Failed to load {code} word model: {e}")
 
         self._loaded[code] = loaded

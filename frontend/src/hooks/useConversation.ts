@@ -11,6 +11,11 @@ const STATIC_FRAMES_FOR_FINGERSPELLING = 5; // consecutive static frames to trig
 const MOTION_FRAMES_FOR_WORD = 8; // consecutive motion frames to start word collection
 const PAUSE_CHECK_INTERVAL_MS = 500; // how often to send pause checks
 
+// Word frame collection constants (module-scope to avoid useCallback dep churn)
+const RAW_FRAMES_PER_MEAN = 3;
+const TARGET_FRAMES = 10;
+const RAW_FRAME_COUNT = TARGET_FRAMES * RAW_FRAMES_PER_MEAN; // 30
+
 export interface TranscriptItem {
   id: string;
   action: "letter" | "word" | "punctuation";
@@ -58,6 +63,11 @@ export function useConversation(): UseConversationReturn {
   const [isConnected, setIsConnected] = useState(false);
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
   const [subMode, setSubMode] = useState<"idle" | "fingerspelling" | "word-collecting">("idle");
+  const subModeRef = useRef<"idle" | "fingerspelling" | "word-collecting">("idle");
+  const setSubModeSync = (m: "idle" | "fingerspelling" | "word-collecting") => {
+    subModeRef.current = m;
+    setSubMode(m);
+  };
   const [wordFrameCount, setWordFrameCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,9 +77,6 @@ export function useConversation(): UseConversationReturn {
   const motionFrameCountRef = useRef(0);
 
   // Word frame collection
-  const RAW_FRAMES_PER_MEAN = 3;
-  const TARGET_FRAMES = 10;
-  const RAW_FRAME_COUNT = TARGET_FRAMES * RAW_FRAMES_PER_MEAN; // 30
   const wordFramesRef = useRef<number[][]>([]);
 
   // Pause detection
@@ -216,15 +223,15 @@ export function useConversation(): UseConversationReturn {
         motionFrameCountRef.current = 0;
 
         // If we were collecting word frames, abandon (sign ended prematurely)
-        if (subMode === "word-collecting") {
+        if (subModeRef.current === "word-collecting") {
           wordFramesRef.current = [];
           setWordFrameCount(0);
-          setSubMode("idle");
+          setSubModeSync("idle");
         }
 
         // After enough static frames, send for fingerspelling
         if (staticFrameCountRef.current >= STATIC_FRAMES_FOR_FINGERSPELLING) {
-          setSubMode("fingerspelling");
+          setSubModeSync("fingerspelling");
           lastSendTimeRef.current = Date.now();
           wsRef.current.send(
             JSON.stringify({
@@ -241,7 +248,7 @@ export function useConversation(): UseConversationReturn {
         staticFrameCountRef.current = 0;
 
         if (motionFrameCountRef.current >= MOTION_FRAMES_FOR_WORD) {
-          setSubMode("word-collecting");
+          setSubModeSync("word-collecting");
 
           // Collect frame for word recognition
           const combined = combineForWord(leftHandFlat, poseLandmarksFlat, rightHandFlat);
@@ -276,13 +283,14 @@ export function useConversation(): UseConversationReturn {
             // Reset word collection
             wordFramesRef.current = [];
             setWordFrameCount(0);
-            setSubMode("idle");
+            setSubModeSync("idle");
             motionFrameCountRef.current = 0;
           }
         }
       }
     },
-    [subMode, RAW_FRAME_COUNT, RAW_FRAMES_PER_MEAN, TARGET_FRAMES],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- subMode read via ref to avoid stale closure
+    [],
   );
 
   const clearTranscript = useCallback(() => {

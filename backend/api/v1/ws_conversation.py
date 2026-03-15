@@ -15,8 +15,10 @@ Protocol:
 import json
 import time
 
+from typing import Literal
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from ml.normalisation import normalise_hand_landmarks
 
@@ -30,7 +32,7 @@ PAUSE_PERIOD_MS = 2000   # 2s pause → period
 
 
 class ConversationLandmarkMessage(BaseModel):
-    type: str
+    type: Literal["landmarks"]
     landmarks: list[float]
     handedness: str = "right"
     timestamp: str = ""
@@ -44,7 +46,7 @@ class ConversationLandmarkMessage(BaseModel):
 
 
 class ConversationSequenceMessage(BaseModel):
-    type: str
+    type: Literal["sequence"]
     frames: list[list[float]]
     timestamp: str = ""
 
@@ -132,9 +134,6 @@ async def ws_conversation(websocket: WebSocket) -> None:
                 })
                 punctuation_sent = True
 
-            last_activity_ms = now_ms
-            punctuation_sent = False
-
             # Fingerspelling message
             if msg_type == "landmarks":
                 try:
@@ -149,6 +148,9 @@ async def ws_conversation(websocket: WebSocket) -> None:
                         "confidence": result["confidence"],
                         "inference_ms": result["inference_ms"],
                     })
+                    # Reset punctuation guard only after successful classification
+                    last_activity_ms = now_ms
+                    punctuation_sent = False
                 except Exception as e:
                     await websocket.send_json({
                         "type": "error",
@@ -175,6 +177,9 @@ async def ws_conversation(websocket: WebSocket) -> None:
                         "confidence": result["confidence"],
                         "inference_ms": result["inference_ms"],
                     })
+                    # Reset punctuation guard only after successful classification
+                    last_activity_ms = now_ms
+                    punctuation_sent = False
                 except Exception as e:
                     await websocket.send_json({
                         "type": "error",

@@ -58,6 +58,8 @@ async def switch_language(request: Request, body: SwitchLanguageRequest) -> Swit
         loaded = registry.switch_language(body.code)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Model load error: {str(e)}")
 
     # Update app state classifiers for WebSocket endpoints
     request.app.state.fingerspelling_classifier = loaded.fingerspelling

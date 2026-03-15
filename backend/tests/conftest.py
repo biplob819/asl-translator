@@ -78,7 +78,9 @@ def _ensure_app_state(app) -> None:  # type: ignore
             clf.load()
             app.state.fingerspelling_classifier = clf
             app.state.models_loaded = True
-        except Exception:
+        except Exception as e:
+            import warnings
+            warnings.warn(f"Test setup: fingerspelling classifier not loaded: {e}")
             app.state.fingerspelling_classifier = None
             app.state.models_loaded = False
 
@@ -94,7 +96,9 @@ def _ensure_app_state(app) -> None:  # type: ignore
             word_clf.load()
             app.state.word_classifier = word_clf
             app.state.word_model_loaded = True
-        except Exception:
+        except Exception as e:
+            import warnings
+            warnings.warn(f"Test setup: word classifier not loaded: {e}")
             app.state.word_classifier = None
             app.state.word_model_loaded = False
 
@@ -115,6 +119,7 @@ def _ensure_app_state(app) -> None:  # type: ignore
         registry.register(SignLanguageConfig(code="isl", name="Irish Sign Language", alphabet="A-Z (one-handed)", available=False))
         try:
             registry.load_language("asl")
-        except Exception:
-            pass
+        except Exception as e:
+            import warnings
+            warnings.warn(f"Test setup: language registry load failed: {e}")
         app.state.language_registry = registry
