@@ -39,6 +39,7 @@ export function LightingWarning({ isLowLight }: LightingWarningProps) {
         onClick={handleDismiss}
         className="ml-2 text-warning transition-colors hover:text-warning/70"
         aria-label="Dismiss lighting warning"
+        title="Dismiss for 30 seconds"
       >
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

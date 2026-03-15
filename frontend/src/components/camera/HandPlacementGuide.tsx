@@ -38,7 +38,7 @@ export function HandPlacementGuide({ handDetected }: HandPlacementGuideProps) {
         viewBox="0 0 160 200"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="text-text-muted opacity-15"
+        className="text-text-muted opacity-25"
       >
         {/* Palm */}
         <ellipse cx="80" cy="130" rx="45" ry="50" stroke="currentColor" strokeWidth="2" />
@@ -55,7 +55,7 @@ export function HandPlacementGuide({ handDetected }: HandPlacementGuideProps) {
         {/* Wrist */}
         <path d="M45 175 Q80 190 115 175" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <p className="mt-3 text-sm font-medium text-text-muted opacity-60">
+      <p className="mt-3 text-sm font-medium text-text-muted opacity-70">
         Position your hand in the frame
       </p>
     </div>

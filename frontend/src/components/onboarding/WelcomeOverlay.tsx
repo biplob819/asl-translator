@@ -13,7 +13,7 @@ const STEPS = [
   {
     title: "Welcome to ASL Translator",
     description:
-      "Translate American Sign Language into text and speech in real-time. We need camera access to detect your hand movements — your video never leaves the browser.",
+      "Translate American Sign Language into text and speech in real-time. We need camera access to detect your hand movements — your video never leaves the browser. All processing happens locally.",
     cta: "Allow Camera",
   },
   {
@@ -23,10 +23,22 @@ const STEPS = [
     cta: "Next",
   },
   {
-    title: "Try It!",
+    title: "Try Fingerspelling",
     description:
-      "Sign any letter with your hand — you should see it recognised below. When you're ready, click the button to start practising.",
-    cta: "Got It!",
+      "Sign any letter with your hand — you should see it recognised below. Hold each letter steady for a moment until it locks in. Try spelling your name!",
+    cta: "Next",
+  },
+  {
+    title: "Three Modes",
+    description:
+      "Fingerspelling recognises individual letters (A-Z). Word mode detects full sign language words. Conversation mode combines both — spell words letter-by-letter, then pause to commit. Switch modes with the toggle in the header or arrow keys.",
+    cta: "Next",
+  },
+  {
+    title: "You're Ready!",
+    description:
+      "Ctrl+Enter speaks text aloud. Ctrl+Backspace clears the buffer. Save phrases to History with the Save button. Adjust sensitivity, speech rate, and more in Settings.",
+    cta: "Start Practising",
   },
 ];
 
@@ -75,6 +87,14 @@ export function WelcomeOverlay({
     }
   }, [cameraReady, step, visible]);
 
+  // Auto-advance from step 2 to 3 when first sign detected
+  useEffect(() => {
+    if (step === 2 && currentSign && visible) {
+      const timer = setTimeout(() => setStep(3), 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [currentSign, step, visible]);
+
   if (!visible) return null;
 
   const currentStep = STEPS[step];
@@ -93,12 +113,17 @@ export function WelcomeOverlay({
           {STEPS.map((_, i) => (
             <div
               key={i}
-              className={`h-1 flex-1 rounded-full ${
+              className={`h-1 flex-1 rounded-full transition-all duration-300 ${
                 i <= step ? "bg-accent" : "bg-border"
               }`}
             />
           ))}
         </div>
+
+        {/* Step number */}
+        <span className="text-xs font-medium text-text-muted">
+          Step {step + 1} of {STEPS.length}
+        </span>
 
         <h2 className="text-xl font-semibold text-text-primary">
           {currentStep.title}
@@ -107,7 +132,7 @@ export function WelcomeOverlay({
           {currentStep.description}
         </p>
 
-        {/* Step 2: hand SVG preview */}
+        {/* Step 1: hand SVG preview */}
         {step === 1 && (
           <div className="flex justify-center py-2">
             <svg
@@ -128,12 +153,52 @@ export function WelcomeOverlay({
           </div>
         )}
 
-        {/* Step 3: show current recognised sign */}
+        {/* Step 2: show current recognised sign */}
         {step === 2 && currentSign && (
           <div className="flex items-center justify-center rounded-lg border border-success/30 bg-success-subtle py-4">
             <span className="font-mono text-3xl font-semibold text-success">
               {currentSign}
             </span>
+          </div>
+        )}
+
+        {/* Step 3: mode icons */}
+        {step === 3 && (
+          <div className="flex justify-center gap-4 py-2">
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-border px-4 py-3">
+              <span className="text-lg">A-Z</span>
+              <span className="text-xs text-text-muted">Fingerspelling</span>
+            </div>
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-border px-4 py-3">
+              <span className="text-lg">W</span>
+              <span className="text-xs text-text-muted">Word</span>
+            </div>
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-border px-4 py-3">
+              <span className="text-lg">...</span>
+              <span className="text-xs text-text-muted">Conversation</span>
+            </div>
+          </div>
+        )}
+
+        {/* Step 4: shortcuts summary */}
+        {step === 4 && (
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-alt px-4 py-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-secondary">Speak text</span>
+              <kbd className="rounded bg-border px-1.5 py-0.5 font-mono text-text-muted">Ctrl+Enter</kbd>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-secondary">Clear buffer</span>
+              <kbd className="rounded bg-border px-1.5 py-0.5 font-mono text-text-muted">Ctrl+Backspace</kbd>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-secondary">Switch mode</span>
+              <kbd className="rounded bg-border px-1.5 py-0.5 font-mono text-text-muted">Arrow Keys</kbd>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-secondary">Close overlay</span>
+              <kbd className="rounded bg-border px-1.5 py-0.5 font-mono text-text-muted">Escape</kbd>
+            </div>
           </div>
         )}
 

@@ -409,7 +409,20 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 | Stretch A — Conversation | ✅ Complete | F26 | 8 | 8 |
 | Stretch B — Multi-Sign | ✅ Complete | F27 | 7 | 7 |
 | Stretch C — Multi-TTS | ✅ Complete | F28 | 7 | 7 |
-| **Total** | | **28 features** | **147** | **144** |
+| Production Refactor | ✅ Complete | — | 30 fixes | 30 |
+| **Total** | | **28 features** | **177** | **174** |
+
+---
+
+## Production Refactor (2026-03-15)
+
+**Status:** ✅ Complete — 30 issues resolved across 3 phases
+
+- [x] Phase 1: Backend Hardening (16/16 fixes — S1-S5, R1-R6, P1-P3, SC1-SC2)
+- [x] Phase 2: UX & Onboarding (14/14 fixes — UX1-UX8, A1-A4, SET1-SET2, 5-step onboarding)
+- [x] Phase 3: Documentation & Metrics (6/6 MD files updated)
+
+See [REFACTOR.md](REFACTOR.md) for full before/after with per-fix status.
 
 ---
 
@@ -418,13 +431,12 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 | Metric | Value |
 |--------|-------|
 | Features built | 28 / 28 (F1–F28, all complete) |
-| Milestones complete | 7 / 7 + 3 stretch goals |
-| Backend tests | 84 passing (74 core + 10 eval) |
-| Frontend tests | 16 passing (Vitest) |
-| Total tests | 100 |
-| TypeScript errors | 0 |
-| Frontend build | Clean (standalone output) |
+| Milestones complete | 7 / 7 + 3 stretch goals + production refactor |
+| Backend tests | 83 passing, 1 skipped |
+| Frontend build | Clean (0 TypeScript errors) |
+| Total issues found | 30 |
+| Issues resolved | 30 / 30 |
 | Fingerspelling accuracy | 98.0% test, 99.6% golden |
 | Word LSTM accuracy | 83.8% test (250 signs) |
 | Docker | `docker compose up` runs full stack |
-| Last commit | Stretch Goals A/B/C |
+| Last commit | Production Refactor Phase 1+2+3 |

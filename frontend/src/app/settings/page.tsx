@@ -52,8 +52,30 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <span className="text-sm text-text-muted">Loading settings...</span>
+      <div className="flex min-h-screen flex-col bg-background">
+        <header className="flex items-center justify-between border-b border-border px-6 py-3">
+          <span className="text-sm font-semibold text-text-primary">ASL Translator</span>
+          <div className="flex items-center gap-3">
+            <div className="h-4 w-14 animate-pulse rounded bg-border" />
+            <div className="h-4 w-12 animate-pulse rounded bg-border" />
+          </div>
+        </header>
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
+          <div>
+            <div className="h-7 w-32 animate-pulse rounded bg-border" />
+            <div className="mt-2 h-4 w-64 animate-pulse rounded bg-border" />
+          </div>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-col gap-4 rounded-lg border border-border p-5">
+              <div className="h-3 w-24 animate-pulse rounded bg-border" />
+              <div className="flex items-center justify-between">
+                <div className="h-4 w-40 animate-pulse rounded bg-border" />
+                <div className="h-6 w-11 animate-pulse rounded-full bg-border" />
+              </div>
+              <div className="h-2 w-full animate-pulse rounded bg-border" />
+            </div>
+          ))}
+        </main>
       </div>
     );
   }

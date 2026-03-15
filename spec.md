@@ -499,13 +499,15 @@ SVG hand silhouette (open "5" handshape, stroke-only, 15% opacity `--text-muted`
 
 ### 11.5.3 Onboarding Tutorial
 
-3-step modal overlay on first visit (localStorage `asl-onboarding-complete` flag):
+5-step progressive modal overlay on first visit (localStorage `asl-onboarding-complete` flag):
 
-1. **"Welcome"** — App introduction + "Allow Camera" CTA
-2. **"Position your hand"** — HandPlacementGuide SVG preview + explanation
-3. **"Try it!"** — Live recognition demo, "Got it!" to finish
+1. **"Welcome to ASL Translator"** — Privacy message ("video never leaves the browser") + "Allow Camera" CTA. Auto-advances to step 2 when camera granted.
+2. **"Position Your Hand"** — HandPlacementGuide SVG preview + lighting advice.
+3. **"Try Fingerspelling"** — Live recognition demo. Auto-advances to step 4 after 1.5s when first sign detected.
+4. **"Three Modes"** — Visual explanation of Fingerspelling / Word / Conversation modes with icons.
+5. **"You're Ready!"** — Keyboard shortcuts summary (Ctrl+Enter, Ctrl+Backspace, Arrow Keys, Escape).
 
-Skip button at each step. Escape key dismisses. Re-triggerable from Settings ("Replay Tutorial"). Modal uses elevation level 2.
+Skip button at each step. Escape key dismisses. Step progress indicator. Re-triggerable from Settings ("Replay Tutorial"). Modal uses elevation level 2.
 
 ### 11.5.4 Recognition History Page
 
@@ -787,4 +789,35 @@ Single multiplexed WebSocket (`/ws/conversation`) accepts both `landmarks` (fing
 
 ---
 
-*End of specification v2.0.*
+---
+
+## 18. Security Hardening (Production Refactor)
+
+Applied in production refactor (2026-03-15). See [REFACTOR.md](REFACTOR.md) for full before/after.
+
+### Input Validation
+- **Settings key allowlist**: `Literal["confidence_threshold", "hold_frames", ...]` — rejects arbitrary keys.
+- **History text bounds**: `max_length=5000`, `min_length=1`, mode constrained to `Literal["fingerspelling", "word", "conversation"]`.
+- **Landmark NaN/Infinity rejection**: `math.isfinite()` check on all incoming landmark floats across all 3 WebSocket endpoints.
+
+### Race Condition Prevention
+- **Language switch lock**: `asyncio.Lock` guards model hot-swap so concurrent `/languages/switch` calls don't leave `app.state` in a half-updated state.
+
+### CORS
+- Removed `allow_credentials=True` (stateless app, no cookies needed).
+
+### Reliability
+- Specific exception catching (no bare `except Exception`), DB connection pooling, health check with DB ping, structured logging with stack traces, normalisation NaN guard.
+
+### Performance
+- Hash-based inference caching (skip re-computation for identical sequential inputs), 500ms settings debounce, module-scope function memoization.
+
+### Accessibility (WCAG AA)
+- `prefers-reduced-motion` CSS media query, `aria-live="assertive"` on delete confirmations, `.sr-only` utility class, guide opacity raised to 25%.
+
+### Browser Compatibility
+- Feature detection at app load: WebSocket, getUserMedia, WebAssembly. Shows error banner with recommended browsers if any API is missing.
+
+---
+
+*End of specification v2.1.*

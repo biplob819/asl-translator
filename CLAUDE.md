@@ -160,6 +160,12 @@ Building a real-time ASL-to-text web app: browser-side MediaPipe landmarks, Fast
 - **Update metrics after every push**
 - **Normalisation consistency:** Same function in training AND inference. Change one → change both. Test both.
 - **Privacy first:** No video frames leave browser. Ever.
+- **Specific exceptions only:** Never use bare `except Exception`. Catch `(json.JSONDecodeError, ValueError, KeyError, ValidationError)` etc. Always `logger.exception()` in except blocks.
+- **Input validation with Literal types:** Settings keys, mode fields, and other enums must use `Literal[...]` — never bare `str`.
+- **Conditional pool config:** SQLite doesn't support `pool_size` — wrap pool kwargs in `if "sqlite" not in DATABASE_URL`.
+- **Async locks for shared state:** Any `app.state` mutation must be guarded by `asyncio.Lock`.
+- **Debounce UI→API calls:** Settings, search, and other frequent user actions must be debounced (≥500ms).
+- **Accessibility baseline:** `prefers-reduced-motion` CSS, `aria-live` on dynamic regions, `sr-only` for screen-reader-only content, guide opacity ≥25%.
 
 ---
 

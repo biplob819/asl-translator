@@ -26,6 +26,7 @@ import { VoiceSelector } from "@/components/speech/VoiceSelector";
 import { SavePhraseButton } from "@/components/history/SavePhraseButton";
 import { WelcomeOverlay } from "@/components/onboarding/WelcomeOverlay";
 import { ConversationTranscript } from "@/components/recognition/ConversationTranscript";
+import { BrowserCompat } from "@/components/layout/BrowserCompat";
 import { useConversation } from "@/hooks/useConversation";
 import { useTranslation } from "@/hooks/useTranslation";
 import { combineHolisticLandmarks } from "@/lib/landmarks";
@@ -316,6 +317,9 @@ export default function PracticePage() {
 
       {/* Main content */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-6">
+        {/* Browser compatibility check */}
+        <BrowserCompat />
+
         {/* Status bar */}
         <StatusBar
           modelStatus={loadingError ? "error" : isLoading ? "loading" : "ready"}

@@ -68,7 +68,23 @@ This is NOT a changelog. This is a **pattern library of mistakes to avoid and pr
 
 ## Category: Backend / FastAPI
 
-### (No lessons yet — will populate during M0)
+### Broad Exception Catching Hides Real Bugs
+**Pattern:** `except (json.JSONDecodeError, Exception)` catches all exceptions — including system errors, memory errors, and internal bugs.
+**What happens:** Server silently swallows real errors. Bugs are impossible to diagnose from logs. Only the client sees a generic "error" message.
+**Rule:** Always catch specific exception types: `(json.JSONDecodeError, ValueError, KeyError, ValidationError)`. Add `logger.exception()` in every except block so errors are logged server-side, not just sent to the client.
+**Date:** 2026-03-15 (production refactor)
+
+### SQLite Doesn't Support Pool Configuration
+**Pattern:** Setting `pool_size`, `max_overflow`, `pool_recycle` on a SQLite engine.
+**What happens:** SQLAlchemy raises an error or silently ignores pool parameters for SQLite (which uses `StaticPool` by default).
+**Rule:** Conditionally apply pool kwargs only when `"sqlite" not in DATABASE_URL`. This keeps the code Postgres-ready without breaking local dev.
+**Date:** 2026-03-15 (production refactor)
+
+### Language Switch Race Condition
+**Pattern:** Multiple concurrent `POST /languages/switch` requests can update `app.state` classifiers in a half-updated state.
+**What happens:** One request swaps the fingerspelling classifier while another is mid-inference, leading to model/label-map mismatch.
+**Rule:** Guard all `app.state` mutations with `asyncio.Lock`. Store the lock in `app.state` at startup.
+**Date:** 2026-03-15 (production refactor)
 
 ---
 

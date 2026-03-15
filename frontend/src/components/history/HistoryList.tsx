@@ -47,6 +47,12 @@ export function HistoryList({ entries, onSpeak, onDelete, onClearAll }: HistoryL
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Screen reader announcement for delete confirmations */}
+      <div aria-live="assertive" className="sr-only">
+        {confirmingDelete && "Press delete again to confirm removal"}
+        {confirmingClearAll && "Press clear all again to confirm"}
+      </div>
+
       {entries.map((entry) => (
         <div
           key={entry.id}
