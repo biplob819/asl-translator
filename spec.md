@@ -1,8 +1,8 @@
 # ASL Translator — Specification
 
-> Version: 1.0.0
-> Last updated: 2026-03-11
-> Status: Planning (pre-implementation)
+> Version: 2.0.0
+> Last updated: 2026-03-15
+> Status: Complete (M0–M6 + Stretch A/B/C)
 
 ---
 
@@ -33,12 +33,13 @@
 
 ### 1.1 What It Is
 
-A real-time web application that translates American Sign Language into text and speech. Two recognition modes:
+A real-time web application that translates American Sign Language into text and speech. Three recognition modes:
 
 - **Fingerspelling Mode** — Recognises static ASL alphabet letters (A–Z) from hand landmarks. Accumulates letters into words and sentences.
 - **Word Mode** — Recognises common ASL signs (dynamic gestures involving motion) from temporal landmark sequences.
+- **Conversation Mode** — Continuous recognition that auto-detects fingerspelling vs word signs via motion velocity, with auto-punctuation from pause detection.
 
-Both modes share a unified text display with TTS output via the browser's Web Speech API.
+All modes share a unified text display with multi-lingual TTS output via the browser's Web Speech API. Supports ASL with BSL/ISL registered as coming-soon stubs. Translation to 5 languages (EN, ES, HI, FR, DE) via MyMemory API.
 
 ### 1.2 How It Works (One Sentence)
 
@@ -314,6 +315,7 @@ Base URL: `/api/v1`
 |----------|-------------|
 | `ws://host/ws/predict` | Fingerspelling: receives landmarks, returns letter predictions |
 | `ws://host/ws/predict-word` | Word mode: receives landmark sequences, returns word predictions |
+| `ws://host/ws/conversation` | Conversation mode: multiplexes fingerspelling + word on single connection |
 
 **Client → Server (Fingerspelling):**
 ```json
@@ -354,7 +356,20 @@ Base URL: `/api/v1`
 | GET | `/eval/confusion-matrix/{model}` | Confusion matrix |
 | GET | `/eval/latency` | Latency percentiles |
 
-### 6.5 Health
+### 6.5 Languages
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/languages` | List supported sign languages + active |
+| POST | `/languages/switch` | Hot-swap active sign language |
+
+### 6.6 Translation
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/translate` | Translate text to target language (MyMemory API) |
+
+### 6.7 Health
 
 | Method | Endpoint | Response |
 |--------|----------|----------|
@@ -754,4 +769,22 @@ All test cases documented in to-do.md per milestone.
 
 ---
 
-*End of specification v1.0.*
+---
+
+## 17. Stretch Goals (Implemented)
+
+### 17.1 Conversation Mode (F26)
+
+Single multiplexed WebSocket (`/ws/conversation`) accepts both `landmarks` (fingerspelling) and `sequence` (word) message types. Client-side motion detection via Euclidean velocity between frames (`VELOCITY_THRESHOLD=0.015`) determines whether the user is fingerspelling (static poses) or signing a word (motion). Server-side pause detection adds auto-punctuation: gap >1s = space, >2s = period. Growing chat-style transcript with `aria-live` for accessibility.
+
+### 17.2 Multi-Language Sign Support (F27)
+
+`SignLanguageRegistry` pattern in `backend/ml/model_registry.py`. Each language registered as `SignLanguageConfig` with code, name, model paths, and availability flag. ASL is fully available; BSL and ISL registered as "coming soon" stubs. `POST /api/v1/languages/switch` hot-swaps the active language at runtime, updating `app.state` classifier pointers. Model caching prevents re-loading on switch-back.
+
+### 17.3 Multi-Lingual TTS (F28)
+
+`POST /api/v1/translate` endpoint using MyMemory free translation API (no API key, 5000 chars/day). Frontend `useTranslation` hook translates text then speaks via Web Speech API with BCP-47 language-filtered voice selection. Supported: English, Spanish, Hindi, French, German. Falls back to English speech on translation failure. Settings page has language selector grid.
+
+---
+
+*End of specification v2.0.*

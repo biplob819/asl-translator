@@ -1,6 +1,6 @@
 "use client";
 
-export type RecognitionMode = "fingerspelling" | "word";
+export type RecognitionMode = "fingerspelling" | "word" | "conversation";
 
 interface ModeToggleProps {
   mode: RecognitionMode;
@@ -48,6 +48,20 @@ export function ModeToggle({ mode, onModeChange, disabled }: ModeToggleProps) {
         } disabled:opacity-50`}
       >
         Word
+      </button>
+      <button
+        onClick={() => onModeChange("conversation")}
+        disabled={disabled}
+        role="radio"
+        aria-checked={mode === "conversation"}
+        aria-label="Conversation mode"
+        className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+          mode === "conversation"
+            ? "bg-accent text-white"
+            : "text-text-secondary hover:text-text-primary"
+        } disabled:opacity-50`}
+      >
+        Conversation
       </button>
     </div>
   );

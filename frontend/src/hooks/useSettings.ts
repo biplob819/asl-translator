@@ -15,6 +15,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   showLandmarks: true,
   showConfidence: true,
   wordFrameBuffer: 30,
+  signLanguage: "asl",
+  ttsLanguage: "en",
 };
 
 /** Maps camelCase AppSettings keys to snake_case backend keys. */
@@ -28,6 +30,8 @@ const KEY_MAP: Record<keyof AppSettings, string> = {
   showLandmarks: "show_landmarks",
   showConfidence: "show_confidence",
   wordFrameBuffer: "word_frame_buffer",
+  signLanguage: "sign_language",
+  ttsLanguage: "tts_language",
 };
 
 interface UseSettingsReturn {

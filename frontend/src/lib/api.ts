@@ -9,8 +9,11 @@ import type {
   HistoryCreate,
   HistoryEntry,
   HistoryListResponse,
+  LanguageListResponse,
   SettingsResponse,
   SettingsUpdateResponse,
+  SwitchLanguageResponse,
+  TranslateResponse,
 } from "@/types/api";
 
 const API_BASE =
@@ -35,6 +38,8 @@ export function parseSettings(raw: SettingsResponse): AppSettings {
     showLandmarks: (map.get("show_landmarks") ?? "true") === "true",
     showConfidence: (map.get("show_confidence") ?? "true") === "true",
     wordFrameBuffer: parseInt(map.get("word_frame_buffer") ?? "30", 10),
+    signLanguage: map.get("sign_language") ?? "asl",
+    ttsLanguage: map.get("tts_language") ?? "en",
   };
 }
 
@@ -109,4 +114,43 @@ export async function clearHistory(): Promise<void> {
   if (!res.ok) {
     throw new Error(`Failed to clear history: ${res.status}`);
   }
+}
+
+// ── Languages ────────────────────────────────────────────────────────
+
+/** Fetch supported sign languages. */
+export async function fetchLanguages(): Promise<LanguageListResponse> {
+  const res = await fetch(`${API_BASE}/languages`);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch languages: ${res.status}`);
+  }
+  return res.json() as Promise<LanguageListResponse>;
+}
+
+/** Switch active sign language. */
+export async function switchLanguage(code: string): Promise<SwitchLanguageResponse> {
+  const res = await fetch(`${API_BASE}/languages/switch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to switch language: ${res.status}`);
+  }
+  return res.json() as Promise<SwitchLanguageResponse>;
+}
+
+// ── Translation ────────────────────────────────────────────────────────
+
+/** Translate text to a target language. */
+export async function translateText(text: string, targetLang: string): Promise<TranslateResponse> {
+  const res = await fetch(`${API_BASE}/translate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, target_lang: targetLang }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to translate: ${res.status}`);
+  }
+  return res.json() as Promise<TranslateResponse>;
 }

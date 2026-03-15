@@ -11,6 +11,10 @@ from api.v1.history import router as history_router
 from api.v1.settings import router as settings_router
 from api.v1.ws_fingerspelling import router as ws_fingerspelling_router
 from api.v1.ws_word import router as ws_word_router
+from api.v1.ws_conversation import router as ws_conversation_router
+from api.v1.languages import router as languages_router
+from api.v1.translate import router as translate_router
+from ml.model_registry import SignLanguageRegistry, SignLanguageConfig
 from core.config import settings
 from core.database import async_session_factory
 from ml.classifier import FingerspellingClassifier
@@ -26,35 +30,48 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     async with async_session_factory() as session:
         await seed_defaults(session)
 
-    # Load fingerspelling model
-    classifier = FingerspellingClassifier(
-        model_path=settings.FINGERSPELLING_MODEL_PATH,
-        label_map_path=settings.FINGERSPELLING_LABEL_MAP_PATH,
-    )
+    # Set up language registry
+    registry = SignLanguageRegistry()
+    norm_stats_path = str(settings.WORD_MODEL_PATH).replace("word_lstm.onnx", "word_norm_stats.npz")
+
+    registry.register(SignLanguageConfig(
+        code="asl",
+        name="American Sign Language",
+        alphabet="A-Z (one-handed)",
+        fingerspelling_model_path=settings.FINGERSPELLING_MODEL_PATH,
+        fingerspelling_label_map_path=settings.FINGERSPELLING_LABEL_MAP_PATH,
+        word_model_path=settings.WORD_MODEL_PATH,
+        word_label_map_path=settings.WORD_LABEL_MAP_PATH,
+        word_norm_stats_path=norm_stats_path,
+        available=True,
+    ))
+    registry.register(SignLanguageConfig(
+        code="bsl",
+        name="British Sign Language",
+        alphabet="A-Z (two-handed)",
+        available=False,
+    ))
+    registry.register(SignLanguageConfig(
+        code="isl",
+        name="Irish Sign Language",
+        alphabet="A-Z (one-handed)",
+        available=False,
+    ))
+
+    app.state.language_registry = registry
+
+    # Load ASL models via registry
     try:
-        classifier.load()
-        logger.info("Fingerspelling model loaded successfully")
-        app.state.fingerspelling_classifier = classifier
-        app.state.models_loaded = True
-    except FileNotFoundError as e:
-        logger.warning(f"Fingerspelling model not found: {e}")
+        loaded = registry.load_language("asl")
+        app.state.fingerspelling_classifier = loaded.fingerspelling
+        app.state.models_loaded = loaded.fingerspelling is not None and loaded.fingerspelling.is_loaded
+        app.state.word_classifier = loaded.word
+        app.state.word_model_loaded = loaded.word is not None and loaded.word.is_loaded
+        logger.info("ASL models loaded via registry")
+    except Exception as e:
+        logger.warning(f"Failed to load ASL models: {e}")
         app.state.fingerspelling_classifier = None
         app.state.models_loaded = False
-
-    # Load word model
-    norm_stats_path = str(settings.WORD_MODEL_PATH).replace("word_lstm.onnx", "word_norm_stats.npz")
-    word_clf = WordClassifier(
-        model_path=settings.WORD_MODEL_PATH,
-        label_map_path=settings.WORD_LABEL_MAP_PATH,
-        norm_stats_path=norm_stats_path,
-    )
-    try:
-        word_clf.load()
-        logger.info("Word model loaded successfully")
-        app.state.word_classifier = word_clf
-        app.state.word_model_loaded = True
-    except FileNotFoundError as e:
-        logger.warning(f"Word model not found: {e}")
         app.state.word_classifier = None
         app.state.word_model_loaded = False
 
@@ -81,3 +98,6 @@ app.include_router(history_router, prefix="/api/v1", tags=["history"])
 app.include_router(settings_router, prefix="/api/v1", tags=["settings"])
 app.include_router(ws_fingerspelling_router, tags=["websocket"])
 app.include_router(ws_word_router, tags=["websocket"])
+app.include_router(ws_conversation_router, tags=["websocket"])
+app.include_router(languages_router, prefix="/api/v1", tags=["languages"])
+app.include_router(translate_router, prefix="/api/v1", tags=["translate"])

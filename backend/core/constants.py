@@ -4,12 +4,27 @@ from enum import StrEnum
 class RecognitionMode(StrEnum):
     FINGERSPELLING = "fingerspelling"
     WORD = "word"
+    CONVERSATION = "conversation"
 
 
 class HealthStatus(StrEnum):
     OK = "ok"
     DEGRADED = "degraded"
     ERROR = "error"
+
+
+class SignLanguage(StrEnum):
+    ASL = "asl"
+    BSL = "bsl"
+    ISL = "isl"
+
+
+class TTSLanguage(StrEnum):
+    EN = "en"
+    ES = "es"
+    HI = "hi"
+    FR = "fr"
+    DE = "de"
 
 
 class SettingKey(StrEnum):
@@ -22,6 +37,8 @@ class SettingKey(StrEnum):
     SHOW_LANDMARKS = "show_landmarks"
     SHOW_CONFIDENCE = "show_confidence"
     WORD_FRAME_BUFFER = "word_frame_buffer"
+    SIGN_LANGUAGE = "sign_language"
+    TTS_LANGUAGE = "tts_language"
 
 
 DEFAULT_SETTINGS: dict[str, str] = {
@@ -34,4 +51,6 @@ DEFAULT_SETTINGS: dict[str, str] = {
     SettingKey.SHOW_LANDMARKS: "true",
     SettingKey.SHOW_CONFIDENCE: "true",
     SettingKey.WORD_FRAME_BUFFER: "30",
+    SettingKey.SIGN_LANGUAGE: "asl",
+    SettingKey.TTS_LANGUAGE: "en",
 }

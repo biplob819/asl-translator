@@ -25,6 +25,9 @@ import { SpeakButton } from "@/components/speech/SpeakButton";
 import { VoiceSelector } from "@/components/speech/VoiceSelector";
 import { SavePhraseButton } from "@/components/history/SavePhraseButton";
 import { WelcomeOverlay } from "@/components/onboarding/WelcomeOverlay";
+import { ConversationTranscript } from "@/components/recognition/ConversationTranscript";
+import { useConversation } from "@/hooks/useConversation";
+import { useTranslation } from "@/hooks/useTranslation";
 import { combineHolisticLandmarks } from "@/lib/landmarks";
 
 export default function PracticePage() {
@@ -44,9 +47,14 @@ export default function PracticePage() {
   // Connect to the appropriate WebSocket based on mode
   const fingerspellingWs = useWebSocket("/ws/predict");
   const wordWs = useWebSocket("/ws/predict-word");
-  const activeWs = mode === "fingerspelling" ? fingerspellingWs : wordWs;
+  const conversation = useConversation();
+
+  const activeWs = mode === "conversation"
+    ? { isConnected: conversation.isConnected, prediction: null as typeof fingerspellingWs.prediction, error: conversation.error, sendLandmarks: (() => {}) as typeof fingerspellingWs.sendLandmarks, sendSequence: (() => {}) as typeof fingerspellingWs.sendSequence }
+    : mode === "fingerspelling" ? fingerspellingWs : wordWs;
 
   const speech = useSpeech();
+  const translation = useTranslation();
   const frameCollector = useFrameCollector();
 
   // Extract last word from buffer for auto-speak
@@ -55,9 +63,13 @@ export default function PracticePage() {
     const words = bufferRef.current.trim().split(/\s+/);
     const lastWord = words[words.length - 1];
     if (lastWord && settings.ttsEnabled) {
-      speech.speak(lastWord);
+      if (settings.ttsLanguage && settings.ttsLanguage !== "en") {
+        translation.translateAndSpeak(lastWord, settings.ttsLanguage, settings.ttsRate);
+      } else {
+        speech.speak(lastWord);
+      }
     }
-  }, [settings.ttsEnabled, speech]);
+  }, [settings.ttsEnabled, settings.ttsLanguage, settings.ttsRate, speech, translation]);
 
   const textBuffer = useTextBuffer({
     holdFrames: settings.holdFrames,
@@ -115,7 +127,7 @@ export default function PracticePage() {
       if (video && video.readyState >= 2) {
         const start = performance.now();
         detectFromVideo(video);
-        if (mode === "word" && poseLoaded) {
+        if ((mode === "word" || mode === "conversation") && poseLoaded) {
           detectPose(video);
         }
         const elapsed = performance.now() - start;
@@ -178,6 +190,45 @@ export default function PracticePage() {
     }
   }, [hands, handDetected, pose, mode, sendIntervalMs, frameCollector, wordWs]);
 
+  // Feed landmarks to conversation mode
+  useEffect(() => {
+    if (mode !== "conversation") return;
+    if (!handDetected || hands.length === 0) return;
+
+    const now = performance.now();
+    if (now - lastSentRef.current < sendIntervalMs) return;
+    lastSentRef.current = now;
+
+    const primary = hands[0];
+    const leftHand = hands.find((h) => h.handedness === "Left");
+    const rightHand = hands.find((h) => h.handedness === "Right");
+
+    conversation.feedLandmarks(
+      primary.worldLandmarksFlat,
+      primary.handedness,
+      pose?.worldLandmarksFlat ?? null,
+      leftHand?.worldLandmarksFlat ?? null,
+      rightHand?.worldLandmarksFlat ?? null,
+    );
+  }, [hands, handDetected, pose, mode, sendIntervalMs, conversation]);
+
+  // Auto-speak conversation transcript (on new word items)
+  const lastTranscriptLenRef = useRef(0);
+  useEffect(() => {
+    if (mode !== "conversation") return;
+    const items = conversation.transcript;
+    if (items.length <= lastTranscriptLenRef.current) return;
+
+    const newItems = items.slice(lastTranscriptLenRef.current);
+    lastTranscriptLenRef.current = items.length;
+
+    for (const item of newItems) {
+      if (item.action === "word" && settings.ttsEnabled && item.confidence && item.confidence >= settings.confidenceThreshold) {
+        speech.speak(item.text);
+      }
+    }
+  }, [conversation.transcript, mode, settings.ttsEnabled, settings.confidenceThreshold, speech]);
+
   // Feed predictions into text buffer (fingerspelling mode only)
   useEffect(() => {
     if (mode === "fingerspelling" && fingerspellingWs.prediction) {
@@ -193,7 +244,11 @@ export default function PracticePage() {
     if (mode === "word" && wordWs.prediction) {
       const { sign, confidence } = wordWs.prediction;
       if (confidence >= settings.confidenceThreshold && settings.ttsEnabled) {
-        speech.speak(sign);
+        if (settings.ttsLanguage && settings.ttsLanguage !== "en") {
+          translation.translateAndSpeak(sign, settings.ttsLanguage, settings.ttsRate);
+        } else {
+          speech.speak(sign);
+        }
       }
     }
   }, [wordWs.prediction]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -203,7 +258,7 @@ export default function PracticePage() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.ctrlKey && e.key === "Enter") {
         e.preventDefault();
-        const text = mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "");
+        const text = mode === "conversation" ? conversation.transcriptText : mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "");
         if (text.trim() && settings.ttsEnabled) {
           speech.speak(text);
         }
@@ -212,15 +267,17 @@ export default function PracticePage() {
         e.preventDefault();
         if (mode === "fingerspelling") {
           textBuffer.clearAll();
+        } else if (mode === "conversation") {
+          conversation.clearTranscript();
         }
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, textBuffer, activeWs.prediction, settings.ttsEnabled, speech]);
+  }, [mode, textBuffer, activeWs.prediction, settings.ttsEnabled, speech, conversation]);
 
   const primaryHand = hands[0] ?? null;
-  const isLoading = !isLoaded || (mode === "word" && !poseLoaded);
+  const isLoading = !isLoaded || ((mode === "word" || mode === "conversation") && !poseLoaded);
   const loadingError = mpError || poseError;
 
   return (
@@ -312,13 +369,13 @@ export default function PracticePage() {
           <HandPlacementGuide handDetected={handDetected} />
         </div>
 
-        {/* Recording indicator (word mode) */}
-        {mode === "word" && (
+        {/* Recording indicator (word mode or conversation word-collecting) */}
+        {(mode === "word" || (mode === "conversation" && conversation.subMode === "word-collecting")) && (
           <RecordingIndicator
-            isRecording={frameCollector.isRecording}
-            progress={frameCollector.progress}
-            frameCount={frameCollector.frameCount}
-            totalFrames={frameCollector.totalFrames}
+            isRecording={mode === "conversation" ? conversation.subMode === "word-collecting" : frameCollector.isRecording}
+            progress={mode === "conversation" ? conversation.wordFrameCount / conversation.wordFrameTotal : frameCollector.progress}
+            frameCount={mode === "conversation" ? conversation.wordFrameCount : frameCollector.frameCount}
+            totalFrames={mode === "conversation" ? conversation.wordFrameTotal : frameCollector.totalFrames}
           />
         )}
 
@@ -356,7 +413,7 @@ export default function PracticePage() {
         {/* Speech controls */}
         <div className="flex items-center gap-3">
           <SpeakButton
-            text={mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "")}
+            text={mode === "conversation" ? conversation.transcriptText : mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "")}
             onSpeak={speech.speak}
             onStop={speech.stop}
             isSpeaking={speech.isSpeaking}
@@ -369,13 +426,48 @@ export default function PracticePage() {
               onSelect={speech.setVoice}
             />
           )}
+          {settings.ttsLanguage && settings.ttsLanguage !== "en" && (
+            <span className="rounded-full bg-accent-subtle px-2 py-1 text-xs font-medium text-text-secondary">
+              {settings.ttsLanguage.toUpperCase()}
+              {translation.translatedText && (
+                <span className="ml-1 text-text-muted">
+                  {translation.translatedText}
+                </span>
+              )}
+            </span>
+          )}
           <SavePhraseButton
-            text={mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "")}
+            text={mode === "conversation" ? conversation.transcriptText : mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "")}
             mode={mode}
             confidence={activeWs.prediction?.confidence ?? 0}
-            signsCount={mode === "fingerspelling" ? textBuffer.buffer.replace(/\s/g, "").length : 1}
+            signsCount={mode === "conversation" ? conversation.transcript.length : mode === "fingerspelling" ? textBuffer.buffer.replace(/\s/g, "").length : 1}
           />
         </div>
+
+        {/* Conversation transcript */}
+        {mode === "conversation" && (
+          <ConversationTranscript
+            transcript={conversation.transcript}
+            transcriptText={conversation.transcriptText}
+            onClear={conversation.clearTranscript}
+          />
+        )}
+
+        {/* Conversation sub-mode indicator */}
+        {mode === "conversation" && (
+          <div className="flex items-center gap-2">
+            <span className={`inline-block h-2 w-2 rounded-full ${
+              conversation.subMode === "fingerspelling" ? "bg-accent" :
+              conversation.subMode === "word-collecting" ? "animate-pulse bg-warning" :
+              "bg-text-muted"
+            }`} />
+            <span className="text-xs text-text-secondary">
+              {conversation.subMode === "fingerspelling" ? "Detecting letters..." :
+               conversation.subMode === "word-collecting" ? "Collecting word frames..." :
+               "Waiting for sign..."}
+            </span>
+          </div>
+        )}
 
         {/* Hand detection status + controls */}
         <div className="flex items-center justify-between">

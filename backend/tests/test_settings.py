@@ -9,7 +9,7 @@ from services.settings_service import seed_defaults, get_all_settings
 async def test_seed_defaults_creates_9_settings(session: AsyncSession) -> None:
     await seed_defaults(session)
     settings = await get_all_settings(session)
-    assert len(settings) == 9
+    assert len(settings) == 11
 
 
 @pytest.mark.asyncio
@@ -17,7 +17,7 @@ async def test_seed_defaults_is_idempotent(session: AsyncSession) -> None:
     await seed_defaults(session)
     await seed_defaults(session)
     settings = await get_all_settings(session)
-    assert len(settings) == 9
+    assert len(settings) == 11
 
 
 @pytest.mark.asyncio
@@ -28,7 +28,7 @@ async def test_get_settings_endpoint(
     resp = await client.get("/api/v1/settings")
     assert resp.status_code == 200
     data = resp.json()
-    assert len(data["settings"]) == 9
+    assert len(data["settings"]) == 11
     keys = {s["key"] for s in data["settings"]}
     assert "confidence_threshold" in keys
     assert "tts_enabled" in keys

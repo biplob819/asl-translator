@@ -48,13 +48,21 @@ This is NOT a changelog. This is a **pattern library of mistakes to avoid and pr
 
 ## Category: WebSocket
 
-### (No lessons yet — will populate during M2)
+### Test Clients Don't Trigger FastAPI Lifespan
+**Pattern:** `TestClient(app)` and `AsyncClient(ASGITransport(app=app))` do not trigger FastAPI's `lifespan` context manager, so `app.state` attributes are never set.
+**What happens:** All WebSocket and API tests fail with `AttributeError: 'State' object has no attribute 'fingerspelling_classifier'`.
+**Rule:** Create a `_ensure_app_state(app)` helper in `conftest.py` that manually loads models and sets app.state attributes. Call it at module level in test files that use `TestClient` directly instead of the pytest fixtures.
+**Date:** 2026-03-15
 
 ---
 
 ## Category: Frontend / TypeScript
 
-### (No lessons yet — will populate during M0)
+### Block-Scoped Variable Forward Reference
+**Pattern:** Using a React hook's return value in a `useMemo` or object literal that's defined before the hook call.
+**What happens:** TypeScript error: "Block-scoped variable used before its declaration."
+**Rule:** Hooks that depend on other hooks' return values must be called AFTER those hooks. Order hook calls by dependency, not alphabetically.
+**Date:** 2026-03-15
 
 ---
 
@@ -66,7 +74,11 @@ This is NOT a changelog. This is a **pattern library of mistakes to avoid and pr
 
 ## Category: Testing
 
-### (No lessons yet — will populate during M0)
+### Update Assertion Counts When Adding Default Settings
+**Pattern:** Adding new default settings (e.g., `sign_language`, `tts_language`) causes existing settings tests to fail because they assert exact counts.
+**What happens:** `assert len(settings) == 9` fails when there are now 11 defaults.
+**Rule:** When adding new entries to `DEFAULT_SETTINGS` in `constants.py`, grep for the old count in test files and update all assertions. Consider using `>=` or checking for specific keys instead of exact counts.
+**Date:** 2026-03-15
 
 ---
 

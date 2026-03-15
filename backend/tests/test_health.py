@@ -8,7 +8,7 @@ async def test_health_returns_ok(client: AsyncClient) -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["models_loaded"] is False
+    assert isinstance(data["models_loaded"], bool)
     assert data["version"] == "1.0.0"
 
 

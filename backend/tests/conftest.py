@@ -53,8 +53,68 @@ async def client(session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
 
     app.dependency_overrides[get_session] = override_get_session
 
+    # Ensure app.state has required attributes for WebSocket/language tests
+    _ensure_app_state(app)
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
 
     app.dependency_overrides.clear()
+
+
+def _ensure_app_state(app) -> None:  # type: ignore
+    """Set up app.state attributes needed by endpoints if not already set."""
+    from pathlib import Path
+    from core.config import settings as app_settings
+
+    if not hasattr(app.state, "fingerspelling_classifier"):
+        try:
+            from ml.classifier import FingerspellingClassifier
+            clf = FingerspellingClassifier(
+                model_path=app_settings.FINGERSPELLING_MODEL_PATH,
+                label_map_path=app_settings.FINGERSPELLING_LABEL_MAP_PATH,
+            )
+            clf.load()
+            app.state.fingerspelling_classifier = clf
+            app.state.models_loaded = True
+        except Exception:
+            app.state.fingerspelling_classifier = None
+            app.state.models_loaded = False
+
+    if not hasattr(app.state, "word_classifier"):
+        try:
+            from ml.word_classifier import WordClassifier
+            norm_stats_path = str(app_settings.WORD_MODEL_PATH).replace("word_lstm.onnx", "word_norm_stats.npz")
+            word_clf = WordClassifier(
+                model_path=app_settings.WORD_MODEL_PATH,
+                label_map_path=app_settings.WORD_LABEL_MAP_PATH,
+                norm_stats_path=norm_stats_path,
+            )
+            word_clf.load()
+            app.state.word_classifier = word_clf
+            app.state.word_model_loaded = True
+        except Exception:
+            app.state.word_classifier = None
+            app.state.word_model_loaded = False
+
+    if not hasattr(app.state, "language_registry"):
+        from ml.model_registry import SignLanguageRegistry, SignLanguageConfig
+        registry = SignLanguageRegistry()
+        norm_stats_path = str(app_settings.WORD_MODEL_PATH).replace("word_lstm.onnx", "word_norm_stats.npz")
+        registry.register(SignLanguageConfig(
+            code="asl", name="American Sign Language", alphabet="A-Z (one-handed)",
+            fingerspelling_model_path=app_settings.FINGERSPELLING_MODEL_PATH,
+            fingerspelling_label_map_path=app_settings.FINGERSPELLING_LABEL_MAP_PATH,
+            word_model_path=app_settings.WORD_MODEL_PATH,
+            word_label_map_path=app_settings.WORD_LABEL_MAP_PATH,
+            word_norm_stats_path=norm_stats_path,
+            available=True,
+        ))
+        registry.register(SignLanguageConfig(code="bsl", name="British Sign Language", alphabet="A-Z (two-handed)", available=False))
+        registry.register(SignLanguageConfig(code="isl", name="Irish Sign Language", alphabet="A-Z (one-handed)", available=False))
+        try:
+            registry.load_language("asl")
+        except Exception:
+            pass
+        app.state.language_registry = registry

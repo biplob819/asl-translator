@@ -1,11 +1,51 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { useSettings } from "@/hooks/useSettings";
 import { resetOnboarding } from "@/components/onboarding/WelcomeOverlay";
+import { fetchLanguages, switchLanguage } from "@/lib/api";
+import type { LanguageInfo } from "@/types/api";
+
+const TTS_LANGUAGES = [
+  { code: "en", name: "English", flag: "EN" },
+  { code: "es", name: "Spanish", flag: "ES" },
+  { code: "hi", name: "Hindi", flag: "HI" },
+  { code: "fr", name: "French", flag: "FR" },
+  { code: "de", name: "German", flag: "DE" },
+];
 
 export default function SettingsPage() {
   const { settings, isLoading, error, updateSetting, resetToDefaults } =
     useSettings();
+
+  const [languages, setLanguages] = useState<LanguageInfo[]>([]);
+  const [activeLanguage, setActiveLanguage] = useState("asl");
+  const [switchingLanguage, setSwitchingLanguage] = useState(false);
+
+  useEffect(() => {
+    fetchLanguages()
+      .then((data) => {
+        setLanguages(data.languages);
+        setActiveLanguage(data.active);
+      })
+      .catch(() => {
+        // Fallback — ASL only
+        setLanguages([{ code: "asl", name: "American Sign Language", alphabet: "A-Z (one-handed)", available: true }]);
+      });
+  }, []);
+
+  const handleLanguageSwitch = useCallback(async (code: string) => {
+    setSwitchingLanguage(true);
+    try {
+      await switchLanguage(code);
+      setActiveLanguage(code);
+      updateSetting("signLanguage", code);
+    } catch {
+      // Stay on current language
+    } finally {
+      setSwitchingLanguage(false);
+    }
+  }, [updateSetting]);
 
   // Convert hold frames to seconds for display (frames / sendFps)
   const holdDuration = settings.holdFrames / settings.sendFps;
@@ -252,6 +292,70 @@ export default function SettingsPage() {
                 }`}
               />
             </button>
+          </div>
+        </section>
+
+        {/* Sign Language */}
+        <section className="flex flex-col gap-5 rounded-lg border border-border p-5">
+          <h2 className="text-xs font-medium uppercase tracking-wider text-text-muted">
+            Sign Language
+          </h2>
+          <div className="flex flex-col gap-3">
+            {languages.map((lang) => (
+              <button
+                key={lang.code}
+                onClick={() => lang.available && handleLanguageSwitch(lang.code)}
+                disabled={!lang.available || switchingLanguage}
+                className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors ${
+                  activeLanguage === lang.code
+                    ? "border-accent bg-accent-subtle"
+                    : lang.available
+                      ? "border-border hover:border-border-strong"
+                      : "border-border opacity-50"
+                }`}
+              >
+                <div>
+                  <span className="text-sm font-medium text-text-primary">{lang.name}</span>
+                  <span className="ml-2 text-xs text-text-muted">{lang.alphabet}</span>
+                </div>
+                {!lang.available && (
+                  <span className="rounded-full bg-surface-alt px-2 py-0.5 text-xs text-text-muted">
+                    Coming soon
+                  </span>
+                )}
+                {activeLanguage === lang.code && lang.available && (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-white">
+                    Active
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* TTS Language */}
+        <section className="flex flex-col gap-5 rounded-lg border border-border p-5">
+          <h2 className="text-xs font-medium uppercase tracking-wider text-text-muted">
+            Speech Language
+          </h2>
+          <p className="text-xs text-text-muted">
+            Translate recognised text and speak in a different language.
+          </p>
+          <div className="grid grid-cols-5 gap-2">
+            {TTS_LANGUAGES.map((lang) => (
+              <button
+                key={lang.code}
+                onClick={() => updateSetting("ttsLanguage", lang.code)}
+                className={`flex flex-col items-center gap-1 rounded-lg border px-3 py-2 text-center transition-colors ${
+                  settings.ttsLanguage === lang.code
+                    ? "border-accent bg-accent-subtle"
+                    : "border-border hover:border-border-strong"
+                }`}
+              >
+                <span className="text-xs font-medium text-text-primary">{lang.flag}</span>
+                <span className="text-xs text-text-secondary">{lang.name}</span>
+              </button>
+            ))}
           </div>
         </section>
 

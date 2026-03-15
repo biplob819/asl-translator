@@ -35,7 +35,7 @@ export interface PredictionResponse {
   type: "prediction";
   sign: string;
   confidence: number;
-  mode: "fingerspelling" | "word";
+  mode: "fingerspelling" | "word" | "conversation";
   inference_ms: number;
 }
 
@@ -74,6 +74,36 @@ export interface HistoryListResponse {
   history: HistoryEntry[];
 }
 
+// --- Language types ---
+
+export interface LanguageInfo {
+  code: string;
+  name: string;
+  alphabet: string;
+  available: boolean;
+}
+
+export interface LanguageListResponse {
+  languages: LanguageInfo[];
+  active: string;
+}
+
+export interface SwitchLanguageResponse {
+  code: string;
+  name: string;
+  fingerspelling_loaded: boolean;
+  word_loaded: boolean;
+}
+
+// --- Translation types ---
+
+export interface TranslateResponse {
+  original: string;
+  translated: string;
+  source_lang: string;
+  target_lang: string;
+}
+
 // --- Parsed settings (typed values, not raw strings) ---
 
 export interface AppSettings {
@@ -86,4 +116,6 @@ export interface AppSettings {
   showLandmarks: boolean;
   showConfidence: boolean;
   wordFrameBuffer: number;
+  signLanguage: string;
+  ttsLanguage: string;
 }

@@ -2,7 +2,7 @@
 
 > **Auto-updated after every push.** See CLAUDE.md: "Update metrics after every push."
 >
-> Last updated: **2026-03-15** (M6 complete)
+> Last updated: **2026-03-15** (Stretch Goals A/B/C complete)
 
 ---
 
@@ -10,13 +10,13 @@
 
 | Metric | Value |
 |---|---|
-| **Lines of Code** | ~6,500 (backend 950 + tests 850 + training 822 + evals 250 + frontend 3,330 + Docker/docs 300) |
-| **Tests Collected** | 51 |
-| **Tests Passing** | 51 (41 core + 10 eval) |
+| **Lines of Code** | ~10,000 (backend 1,400 + tests 1,200 + training 822 + evals 250 + frontend 5,685 + Docker/docs 300) |
+| **Tests Collected** | 100 (84 backend + 16 frontend) |
+| **Tests Passing** | 100 |
 | **Tests Failing** | 0 |
 | **Test Errors** | 0 |
-| **Features Built** | 25 / 28 (F1–F25, 3 deferred) |
-| **Milestones Complete** | 7 / 7 (M0–M6) |
+| **Features Built** | 28 / 28 (F1–F28, all complete) |
+| **Milestones Complete** | 7 / 7 + 3 stretch goals |
 | **TypeScript Errors** | 0 |
 | **Docker** | `docker compose up` runs full stack |
 
@@ -61,14 +61,14 @@
 
 | Area | Lines |
 |---|---|
-| Backend (source) | ~950 |
-| Backend (tests) | ~850 |
+| Backend (source) | ~1,400 |
+| Backend (tests) | ~1,200 |
 | Backend (training) | 822 |
 | Backend (evals) | ~250 |
-| Frontend (src) | ~3,330 |
+| Frontend (src) | ~5,685 |
 | Docker + docs | ~300 |
-| Docs & specs | ~2,500 |
-| **Total** | ~9,000 |
+| Docs & specs | ~3,000 |
+| **Total** | ~12,650 |
 
 ---
 
@@ -78,20 +78,22 @@
 
 | Category | Count |
 |---|---|
-| Unit Tests | 13 |
-| Integration Tests | 10 |
-| Behavioural Tests | 12 |
-| E2E Tests | 0 |
-| Eval Tests (suite) | 7 |
-| Eval Tests (API) | 3 |
+| Unit Tests | 21 |
+| Integration Tests | 17 |
+| WebSocket Tests | 22 |
+| Behavioural Tests (E2E) | 7 |
+| Eval Tests (suite + API) | 10 |
+| Language Tests | 10 |
+| Translation Tests | 7 |
+| Frontend Tests (Vitest) | 16 |
 | Eval Skipped (no word golden) | 1 |
-| **Total** | 51 |
+| **Total** | 100 |
 
 ---
 
 ## Failing Tests
 
-*(None — all 51 passing)*
+*(None — all 100 passing)*
 
 ---
 
@@ -106,9 +108,9 @@
 | M4 — Word LSTM | **Complete** |
 | M5 — UX Polish | **Complete** |
 | M6 — Deploy + Evals | **Complete** |
-| Stretch A — Conversation | Not Started |
-| Stretch B — Multi-Sign | Not Started |
-| Stretch C — Multi-TTS | Not Started |
+| Stretch A — Conversation | **Complete** |
+| Stretch B — Multi-Sign | **Complete** |
+| Stretch C — Multi-TTS | **Complete** |
 
 ---
 
