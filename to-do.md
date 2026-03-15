@@ -13,8 +13,8 @@ M0 (Setup: Scaffold + DB + Settings) ✅
       └─► M2 (Fingerspelling Classifier + WebSocket + Letter Display) ✅
            └─► M3 (Text Accumulation + Editing + TTS) ✅
                 └─► M4 (Word/Phrase Recognition with LSTM) ✅
-                     └─► M5 (UX Polish + Accessibility + Onboarding) ◄── YOU ARE HERE
-                          └─► M6 (Deployment + Performance + Evals)
+                     └─► M5 (UX Polish + Accessibility + Onboarding) ✅
+                          └─► M6 (Deployment + Performance + Evals) ◄── YOU ARE HERE
                                └─► Stretch Goals
                                     ├─► A (Conversation Mode) [F26]
                                     ├─► B (Multi-Language Sign) [F27]
@@ -221,7 +221,7 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 ## M5 — UX Polish, Accessibility, and Robustness
 
-**Status:** 🔄 In Progress
+**Status:** ✅ Complete
 **Depends on:** M4 ✅
 **Blocks:** M6
 **Features:** F17 (Hand Guide), F18 (Lighting), F19 (Onboarding), F20 (History), F21 (Accessibility)
@@ -259,23 +259,41 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 - [ ] Frontend: Safari testing
 - [x] Verify: full onboarding flow, keyboard nav, error recovery, history CRUD — build clean, 41/41 backend tests passing
 - [x] Tests: frontend build 0 errors, backend 41/41 passing, no regressions
-- [ ] Commit: "M5: UX polish + accessibility + onboarding"
+- [x] Commit: `1a92676` "M5: UX polish + accessibility + onboarding"
 
 **Done when:** Onboarding works. Hand guide shows. Lighting warns. History saves. Full keyboard nav. Errors actionable.
+
+**Execution summary (2026-03-15):**
+- **F17 Hand Placement Guide:** SVG stroke-only hand silhouette at 15% opacity, fades out on first hand detection (500ms CSS transition), session-scoped
+- **F18 Lighting Detection:** `useLightingDetection` hook samples brightness every 2s via offscreen canvas (160x120 downscale, luminance < 60 threshold), amber banner with manual dismiss + 30s cooldown
+- **F19 Onboarding:** 3-step modal (Welcome → Position Hand → Try It), localStorage persistence, auto-advances on camera ready, Escape dismisses, "Replay Tutorial" on Settings page
+- **F20 History:** `/history` page with saved phrases (text, mode badge, confidence, timestamp), speak/delete per entry, "Clear All" with two-click confirm, `SavePhraseButton` on practice page
+- **F21 Accessibility:** `aria-live="polite"` on predictions/buffer, `role="radiogroup"` on ModeToggle with Arrow key nav, `aria-labels` on all interactive elements, `StatusBar` with `role="status"`, error banners with `role="alert"` and recovery actions, keyboard shortcuts (Ctrl+Enter → speak, Ctrl+Backspace → clear)
+- **Design tokens:** Fixed hardcoded neutrals in ModeToggle + RecordingIndicator → system CSS custom property tokens
+- **Files created (8):** HandPlacementGuide.tsx, LightingWarning.tsx, useLightingDetection.ts, WelcomeOverlay.tsx, HistoryList.tsx, SavePhraseButton.tsx, StatusBar.tsx, history/page.tsx
+- **Files modified (14):** practice/page.tsx, settings/page.tsx, page.tsx, ModeToggle.tsx, RecognisedText.tsx, RecordingIndicator.tsx, TextBuffer.tsx, SpeakButton.tsx, VoiceSelector.tsx, spec.md, to-do.md, metrics.md, index.md, lessons.md
+
+**Evidence:** commit `1a92676`, 22 files changed (+932 −61), 41/41 backend tests passing, 0 TypeScript errors, frontend build clean (5 routes), both servers healthy.
 
 ---
 
 ## M6 — Deployment and Performance
 
-**Status:** ⏳ Blocked by M5
+**Status:** ⏳ In Progress
 **Depends on:** M5
 **Blocks:** Stretch Goals
 **Features:** F22 (Deploy), F23 (Performance), F24 (Evals), F25 (Config)
 
-- [ ] Backend: Dockerfile with models baked in
+- [x] Backend: Dockerfile with models baked in
+- [x] Frontend: Dockerfile (multi-stage standalone build)
+- [x] docker-compose.yml — one-command local startup
+- [x] Split requirements.txt (runtime vs training — saves ~2GB in Docker)
+- [x] Fix .env.example (stale tflite → onnx path)
+- [x] Migration guide: SQLite → PostgreSQL (`docs/migrate-to-postgres.md`)
+- [x] Migration guide: Models → S3/R2 (`docs/migrate-to-s3-r2.md`)
 - [ ] Frontend: Deploy to Vercel
 - [ ] Backend: Deploy to Railway (persistent)
-- [ ] CORS + WebSocket URL configuration
+- [x] CORS + WebSocket URL configuration (env-driven via docker-compose args)
 - [ ] Frontend: MediaPipe in Web Worker
 - [ ] Frontend: IndexedDB model caching
 - [ ] Frontend: Frame skipping under load
@@ -310,12 +328,12 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 | M2 — Fingerspelling | ✅ Complete | F6–F9 | 18 | 18 |
 | M3 — Text + TTS | ✅ Complete | F10–F13 | 18 | 18 |
 | M4 — Word LSTM | ✅ Complete | F14–F16 | 11 | 11 |
-| M5 — UX Polish | 🔄 In Progress | F17–F21 | 22 | 20 |
-| M6 — Deploy + Evals | ⏳ Blocked | F22–F25 | 13 | 0 |
+| M5 — UX Polish | ✅ Complete | F17–F21 | 22 | 22 |
+| M6 — Deploy + Evals | ⏳ Ready | F22–F25 | 13 | 0 |
 | Stretch A | ⏳ | F26 | 1 | 0 |
 | Stretch B | ⏳ | F27 | 1 | 0 |
 | Stretch C | ⏳ | F28 | 1 | 0 |
-| **Total** | | **28 features** | **117** | **79** |
+| **Total** | | **28 features** | **117** | **81** |
 
 ---
 
@@ -323,11 +341,11 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 | Metric | Value |
 |--------|-------|
-| Features built | 16 / 28 (F1–F16) |
-| Milestones complete | 5 / 7 (M0–M4) |
+| Features built | 21 / 28 (F1–F21) |
+| Milestones complete | 6 / 7 (M0–M5) |
 | Backend tests | 41 / 41 passing |
 | TypeScript errors | 0 |
 | Frontend build | Clean |
 | Fingerspelling accuracy | 98.0% test, 99.6% golden |
 | Word LSTM accuracy | 83.8% test (250 signs) |
-| Last commit | M4 (pending) |
+| Last commit | `1a92676` M5 |

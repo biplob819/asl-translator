@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+training/
+tests/
+evals/
+asl.db
+.env
+.pytest_cache/

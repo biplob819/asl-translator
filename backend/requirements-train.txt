@@ -1,0 +1,5 @@
+# Training dependencies (not needed for inference/production)
+-r requirements.txt
+torch>=2.10.0
+onnx>=1.20.0
+onnxscript>=0.6.0
