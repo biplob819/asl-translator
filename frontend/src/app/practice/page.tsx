@@ -11,14 +11,20 @@ import { useSpeech } from "@/hooks/useSpeech";
 import { useFrameCollector } from "@/hooks/useFrameCollector";
 import { WebcamFeed } from "@/components/camera/WebcamFeed";
 import { LandmarkOverlay } from "@/components/camera/LandmarkOverlay";
+import { HandPlacementGuide } from "@/components/camera/HandPlacementGuide";
+import { LightingWarning } from "@/components/camera/LightingWarning";
+import { useLightingDetection } from "@/hooks/useLightingDetection";
 import { RecognisedText } from "@/components/recognition/RecognisedText";
 import { ConfidenceMeter } from "@/components/recognition/ConfidenceMeter";
 import { ProgressRing } from "@/components/recognition/ProgressRing";
 import { TextBuffer } from "@/components/recognition/TextBuffer";
 import { ModeToggle, type RecognitionMode } from "@/components/recognition/ModeToggle";
 import { RecordingIndicator } from "@/components/recognition/RecordingIndicator";
+import { StatusBar } from "@/components/layout/StatusBar";
 import { SpeakButton } from "@/components/speech/SpeakButton";
 import { VoiceSelector } from "@/components/speech/VoiceSelector";
+import { SavePhraseButton } from "@/components/history/SavePhraseButton";
+import { WelcomeOverlay } from "@/components/onboarding/WelcomeOverlay";
 import { combineHolisticLandmarks } from "@/lib/landmarks";
 
 export default function PracticePage() {
@@ -70,8 +76,12 @@ export default function PracticePage() {
     height: 720,
   });
 
+  const videoElementRef = useRef<HTMLVideoElement | null>(null);
+  const { isLowLight } = useLightingDetection(videoElementRef);
+
   const handleVideoReady = useCallback((video: HTMLVideoElement) => {
     setVideoReady(true);
+    videoElementRef.current = video;
     setVideoDimensions({
       width: video.videoWidth || 1280,
       height: video.videoHeight || 720,
@@ -170,12 +180,38 @@ export default function PracticePage() {
     }
   }, [wordWs.prediction]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Keyboard shortcuts
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        const text = mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "");
+        if (text.trim() && settings.ttsEnabled) {
+          speech.speak(text);
+        }
+      }
+      if (e.ctrlKey && e.key === "Backspace") {
+        e.preventDefault();
+        if (mode === "fingerspelling") {
+          textBuffer.clearAll();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mode, textBuffer, activeWs.prediction, settings.ttsEnabled, speech]);
+
   const primaryHand = hands[0] ?? null;
   const isLoading = !isLoaded || (mode === "word" && !poseLoaded);
   const loadingError = mpError || poseError;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <WelcomeOverlay
+        cameraReady={videoReady}
+        currentSign={activeWs.prediction?.sign ?? null}
+      />
+
       {/* Header */}
       <header className="flex items-center justify-between border-b border-border px-6 py-3">
         <a href="/" className="text-sm font-semibold text-text-primary">
@@ -183,6 +219,12 @@ export default function PracticePage() {
         </a>
         <div className="flex items-center gap-3">
           <ModeToggle mode={mode} onModeChange={setMode} />
+          <a
+            href="/history"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            History
+          </a>
           <a
             href="/settings"
             className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
@@ -200,30 +242,47 @@ export default function PracticePage() {
       {/* Main content */}
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 p-6">
         {/* Status bar */}
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                isLoaded ? "bg-success" : "bg-warning"
-              }`}
-            />
-            <span className="text-text-secondary">
-              {loadingError
-                ? `Error: ${loadingError}`
-                : isLoading
-                  ? "Loading models\u2026"
-                  : mode === "word"
-                    ? "Hand + Pose ready"
-                    : "MediaPipe ready"}
-            </span>
+        <StatusBar
+          modelStatus={loadingError ? "error" : isLoading ? "loading" : "ready"}
+          modelLabel={
+            loadingError
+              ? `Error: ${loadingError}`
+              : isLoading
+                ? "Loading models\u2026"
+                : mode === "word"
+                  ? "Hand + Pose ready"
+                  : "MediaPipe ready"
+          }
+          isConnected={activeWs.isConnected}
+          wsError={activeWs.error}
+        />
+
+        {/* Error states */}
+        {loadingError && (
+          <div className="rounded-lg border border-error/30 bg-error-subtle px-4 py-3" role="alert" aria-live="assertive">
+            <p className="text-sm font-medium text-error">Recognition model failed to load</p>
+            <p className="mt-1 text-xs text-error/70">{loadingError}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-2 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+            >
+              Retry
+            </button>
           </div>
-          {activeWs.error && (
-            <span className="text-xs text-error">{activeWs.error}</span>
-          )}
-        </div>
+        )}
+
+        {!activeWs.isConnected && !loadingError && (
+          <div className="rounded-lg border border-warning/30 bg-warning-subtle px-4 py-3" role="alert" aria-live="assertive">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-warning" />
+              <span className="text-sm font-medium text-warning">Connection lost — reconnecting...</span>
+            </div>
+          </div>
+        )}
 
         {/* Video + overlay container */}
         <div className="relative overflow-hidden rounded-lg border border-border">
+          <LightingWarning isLowLight={isLowLight} />
           <WebcamFeed ref={webcamRef} onVideoReady={handleVideoReady} />
           {handDetected && settings.showLandmarks && (
             <LandmarkOverlay
@@ -232,6 +291,7 @@ export default function PracticePage() {
               videoHeight={videoDimensions.height}
             />
           )}
+          <HandPlacementGuide handDetected={handDetected} />
         </div>
 
         {/* Recording indicator (word mode) */}
@@ -291,6 +351,12 @@ export default function PracticePage() {
               onSelect={speech.setVoice}
             />
           )}
+          <SavePhraseButton
+            text={mode === "fingerspelling" ? textBuffer.buffer : (activeWs.prediction?.sign ?? "")}
+            mode={mode}
+            confidence={activeWs.prediction?.confidence ?? 0}
+            signsCount={mode === "fingerspelling" ? textBuffer.buffer.replace(/\s/g, "").length : 1}
+          />
         </div>
 
         {/* Hand detection status + controls */}

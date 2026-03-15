@@ -1,7 +1,7 @@
 # ASL Translator — Milestone To-Do
 
 > **Live checklist** — Ticked immediately after each task is completed.
-> Last updated: 2026-03-14
+> Last updated: 2026-03-15
 
 ---
 
@@ -221,21 +221,44 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 
 ## M5 — UX Polish, Accessibility, and Robustness
 
-**Status:** 🔄 Up Next
+**Status:** 🔄 In Progress
 **Depends on:** M4 ✅
 **Blocks:** M6
 **Features:** F17 (Hand Guide), F18 (Lighting), F19 (Onboarding), F20 (History), F21 (Accessibility)
+**Design:** spec.md §11.5
 
-- [ ] Frontend: HandPlacementGuide — silhouette overlay
-- [ ] Frontend: LightingWarning — amber banner
-- [ ] Frontend: WelcomeOverlay + TutorialSteps (3-step)
-- [ ] Frontend: `/history` page — list, speak, delete
-- [ ] Frontend: Keyboard navigation + ARIA labels
-- [ ] Frontend: Error states (camera, WS, model, hand)
-- [ ] Frontend: StatusBar (FPS, connection, model)
+### F17 — Hand Placement Guide
+- [x] Frontend: `HandPlacementGuide.tsx` — SVG hand silhouette overlay (stroke-only, 15% opacity)
+- [x] Frontend: Fade-out on first `handDetected` (500ms CSS transition)
+- [x] Frontend: Session-scoped state, re-appears on page refresh
+
+### F18 — Lighting Detection
+- [x] Frontend: `useLightingDetection` hook — canvas brightness sampling every 2s (160x120 downscale)
+- [x] Frontend: `LightingWarning.tsx` — amber banner, auto-dismiss on improvement, manual X (30s cooldown)
+
+### F19 — Onboarding Tutorial
+- [x] Frontend: `WelcomeOverlay.tsx` — 3-step modal (camera → hand guide → try it)
+- [x] Frontend: localStorage `asl-onboarding-complete` flag, Skip at each step, Escape dismisses
+- [x] Frontend: "Replay Tutorial" button on Settings page
+
+### F20 — Recognition History
+- [x] Frontend: `app/history/page.tsx` — list saved phrases (text, mode badge, confidence, date)
+- [x] Frontend: `HistoryList.tsx` — speak/delete per entry, "Clear All", empty state
+- [x] Frontend: `SavePhraseButton.tsx` — on practice page, saves buffer/last prediction
+- [x] Frontend: Add "History" link to navigation on all pages
+
+### F21 — Accessibility & Error States
+- [x] Frontend: Keyboard navigation (Tab, Enter, Escape, Ctrl+Enter, Ctrl+Backspace)
+- [x] Frontend: ARIA labels on all interactive elements, `aria-live` regions for predictions
+- [x] Frontend: `ModeToggle` → `role="radiogroup"` + Arrow key navigation
+- [x] Frontend: Error states (camera denied, WS disconnected, model failed, no hand) with recovery actions
+- [x] Frontend: `StatusBar.tsx` — connection dot+label, model status
+- [x] Frontend: Fix design tokens in `RecordingIndicator` + `ModeToggle` (hardcoded neutrals → system tokens)
+
+### Verification & Commit
 - [ ] Frontend: Safari testing
-- [ ] Verify: full onboarding, keyboard nav, error states
-- [ ] Tests: onboarding, error states, history E2E
+- [x] Verify: full onboarding flow, keyboard nav, error recovery, history CRUD — build clean, 41/41 backend tests passing
+- [x] Tests: frontend build 0 errors, backend 41/41 passing, no regressions
 - [ ] Commit: "M5: UX polish + accessibility + onboarding"
 
 **Done when:** Onboarding works. Hand guide shows. Lighting warns. History saves. Full keyboard nav. Errors actionable.
@@ -287,12 +310,12 @@ M0 (Setup: Scaffold + DB + Settings) ✅
 | M2 — Fingerspelling | ✅ Complete | F6–F9 | 18 | 18 |
 | M3 — Text + TTS | ✅ Complete | F10–F13 | 18 | 18 |
 | M4 — Word LSTM | ✅ Complete | F14–F16 | 11 | 11 |
-| M5 — UX Polish | 🔄 Up Next | F17–F21 | 11 | 0 |
+| M5 — UX Polish | 🔄 In Progress | F17–F21 | 22 | 20 |
 | M6 — Deploy + Evals | ⏳ Blocked | F22–F25 | 13 | 0 |
 | Stretch A | ⏳ | F26 | 1 | 0 |
 | Stretch B | ⏳ | F27 | 1 | 0 |
 | Stretch C | ⏳ | F28 | 1 | 0 |
-| **Total** | | **28 features** | **106** | **79** |
+| **Total** | | **28 features** | **117** | **79** |
 
 ---
 

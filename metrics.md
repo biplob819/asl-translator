@@ -2,7 +2,7 @@
 
 > **Auto-updated after every push.** See CLAUDE.md: "Update metrics after every push."
 >
-> Last updated: **2026-03-14** (M4 complete)
+> Last updated: **2026-03-15** (M5 in progress)
 
 ---
 
@@ -15,8 +15,8 @@
 | **Tests Passing** | 41 |
 | **Tests Failing** | 0 |
 | **Test Errors** | 0 |
-| **Features Built** | 16 / 28 (F1–F16) |
-| **Milestones Complete** | 5 / 7 (M0–M4) |
+| **Features Built** | 21 / 28 (F1–F21) |
+| **Milestones Complete** | 5 / 7 (M0–M4, M5 in progress) |
 | **TypeScript Errors** | 0 |
 
 ---
@@ -99,7 +99,7 @@
 | M2 — Fingerspelling | **Complete** |
 | M3 — Text + TTS | **Complete** |
 | M4 — Word LSTM | **Complete** |
-| M5 — UX Polish | Up Next |
+| M5 — UX Polish | **In Progress** |
 | M6 — Deploy + Evals | Blocked by M5 |
 | Stretch A — Conversation | Not Started |
 | Stretch B — Multi-Sign | Not Started |

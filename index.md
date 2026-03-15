@@ -8,14 +8,14 @@
 
 | File | Purpose | Status |
 |------|---------|--------|
-| [spec.md](spec.md) | Full specification: architecture, APIs, ML pipeline, design system | Planning |
-| [features.md](features.md) | 28 features (F1-F28) with user stories, acceptance criteria | Planning |
-| [to-do.md](to-do.md) | Live milestone checklist (106 tasks) with dependency graph | Planning |
+| [spec.md](spec.md) | Full specification: architecture, APIs, ML pipeline, design system | Active |
+| [features.md](features.md) | 28 features (F1-F28) with user stories, acceptance criteria | Active |
+| [to-do.md](to-do.md) | Live milestone checklist (117 tasks) with dependency graph | Active |
 | [CLAUDE.md](CLAUDE.md) | Rules and conventions for Claude Code agent | Active |
 | [lessons.md](lessons.md) | Live learning document — patterns, anti-patterns, corrections | Active |
 | [permissions.md](permissions.md) | Browser permissions, security, privacy reference | Active |
-| [manual-testing.md](manual-testing.md) | Step-by-step real-device testing guide | Planning |
-| [metrics.md](metrics.md) | Live project metrics dashboard | Template |
+| [manual-testing.md](manual-testing.md) | Step-by-step real-device testing guide | Active |
+| [metrics.md](metrics.md) | Live project metrics dashboard | Active |
 
 ---
 
@@ -52,6 +52,7 @@
 ### Design
 - [Design System](spec.md#12-design-system) — Notion-style B&W, colours, typography
 - [User Personas](spec.md#2-user-personas) — Leo, Casey, Dana
+- [UX Polish & Accessibility](spec.md#115-ux-polish-accessibility--onboarding-m5) — Hand guide, lighting, onboarding, history, ARIA
 
 ### Deployment
 - [Deployment Architecture](spec.md#16-deployment--infrastructure) — Vercel + Railway
@@ -72,7 +73,7 @@
 | M2 — Fingerspelling | [to-do](to-do.md#m2--static-fingerspelling-recognition-az) | F6–F9 | ML Pipeline, WebSocket |
 | M3 — Text + TTS | [to-do](to-do.md#m3--text-accumulation-editing-and-tts) | F10–F13 | Speech Output, Settings |
 | M4 — Word LSTM | [to-do](to-do.md#m4--dynamic-wordphrase-recognition-lstm) | F14–F16 | LSTM Pipeline, Mode Switching |
-| M5 — UX Polish | [to-do](to-do.md#m5--ux-polish-accessibility-and-robustness) | F17–F21 | Design System |
+| M5 — UX Polish | [to-do](to-do.md#m5--ux-polish-accessibility-and-robustness) | F17–F21 | §11.5 UX Polish, Design System |
 | M6 — Deploy | [to-do](to-do.md#m6--deployment-and-performance) | F22–F25 | Deployment, Evals |
 | Stretch A | [to-do](to-do.md#stretch-goal-a--conversation-mode) | F26 | — |
 | Stretch B | [to-do](to-do.md#stretch-goal-b--multi-language-sign-support) | F27 | — |

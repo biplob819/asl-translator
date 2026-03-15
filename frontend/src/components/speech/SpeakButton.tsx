@@ -23,6 +23,7 @@ export function SpeakButton({
     <button
       onClick={() => (isSpeaking ? onStop() : onSpeak(text))}
       disabled={disabled || !text.trim()}
+      aria-label={isSpeaking ? "Stop speaking" : "Speak text aloud"}
       className={`rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         isSpeaking
           ? "border border-error bg-error-subtle text-error"

@@ -14,6 +14,12 @@ export default function Home() {
             Practice
           </a>
           <a
+            href="/history"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            History
+          </a>
+          <a
             href="/settings"
             className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
           >

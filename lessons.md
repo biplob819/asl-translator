@@ -90,6 +90,12 @@ This is NOT a changelog. This is a **pattern library of mistakes to avoid and pr
 **Rule:** Keep the design system as Section 12 within `spec.md`. No separate design-system.md file.
 **Date:** 2026-03-14
 
+### No Separate Plan/Design Files — Merge Into Existing MDs
+**Pattern:** Implementation plans and design docs created as new files in `docs/plans/`.
+**What happens:** File proliferation. Design decisions split across spec.md, separate design doc, and implementation plan. Developer has to check 3+ places.
+**Rule:** Merge all design decisions into `spec.md` (add a subsection). Put task-level execution steps into `to-do.md`. Never create standalone plan/design files. The implementation plan lives in the conversation context, not in a file.
+**Date:** 2026-03-15
+
 ---
 
 ## Lesson Template

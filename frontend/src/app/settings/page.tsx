@@ -1,6 +1,7 @@
 "use client";
 
 import { useSettings } from "@/hooks/useSettings";
+import { resetOnboarding } from "@/components/onboarding/WelcomeOverlay";
 
 export default function SettingsPage() {
   const { settings, isLoading, error, updateSetting, resetToDefaults } =
@@ -24,12 +25,20 @@ export default function SettingsPage() {
         <a href="/" className="text-sm font-semibold text-text-primary">
           ASL Translator
         </a>
-        <a
-          href="/practice"
-          className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
-        >
-          Practice
-        </a>
+        <div className="flex items-center gap-3">
+          <a
+            href="/practice"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            Practice
+          </a>
+          <a
+            href="/history"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-accent-subtle hover:text-text-primary"
+          >
+            History
+          </a>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
@@ -242,6 +251,28 @@ export default function SettingsPage() {
                   settings.showConfidence ? "translate-x-5" : "translate-x-0"
                 }`}
               />
+            </button>
+          </div>
+        </section>
+
+        {/* Tutorial */}
+        <section className="flex flex-col gap-5 rounded-lg border border-border p-5">
+          <h2 className="text-xs font-medium uppercase tracking-wider text-text-muted">
+            Tutorial
+          </h2>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-text-primary">Onboarding Tutorial</p>
+              <p className="text-xs text-text-muted">Replay the welcome walkthrough.</p>
+            </div>
+            <button
+              onClick={() => {
+                resetOnboarding();
+                window.location.href = "/practice";
+              }}
+              className="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+            >
+              Replay Tutorial
             </button>
           </div>
         </section>

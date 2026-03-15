@@ -22,7 +22,11 @@ export function RecognisedText({ sign, confidence, confidenceThreshold }: Recogn
   }
 
   return (
-    <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-lg border border-border">
+    <div
+      className="flex h-32 flex-col items-center justify-center gap-2 rounded-lg border border-border"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       <span className="font-mono text-6xl font-semibold text-text-primary">
         {sign}
       </span>

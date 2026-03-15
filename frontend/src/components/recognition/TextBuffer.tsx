@@ -25,7 +25,7 @@ export function TextBuffer({ text, onClear }: TextBufferProps) {
           </button>
         )}
       </div>
-      <div className="flex min-h-[36px] items-center font-mono text-2xl font-semibold text-text-primary">
+      <div className="flex min-h-[36px] items-center font-mono text-2xl font-semibold text-text-primary" aria-live="polite" aria-atomic="true">
         {text.length > 0 ? (
           <>
             <span>{text}</span>

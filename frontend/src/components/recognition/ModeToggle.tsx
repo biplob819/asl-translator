@@ -10,14 +10,27 @@ interface ModeToggleProps {
 
 export function ModeToggle({ mode, onModeChange, disabled }: ModeToggleProps) {
   return (
-    <div className="inline-flex rounded-full border border-neutral-300 p-0.5">
+    <div
+      className="inline-flex rounded-full border border-border p-0.5"
+      role="radiogroup"
+      aria-label="Recognition mode"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          onModeChange(mode === "fingerspelling" ? "word" : "fingerspelling");
+        }
+      }}
+    >
       <button
         onClick={() => onModeChange("fingerspelling")}
         disabled={disabled}
+        role="radio"
+        aria-checked={mode === "fingerspelling"}
+        aria-label="Fingerspelling mode"
         className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
           mode === "fingerspelling"
-            ? "bg-neutral-900 text-white"
-            : "text-neutral-600 hover:text-neutral-900"
+            ? "bg-accent text-white"
+            : "text-text-secondary hover:text-text-primary"
         } disabled:opacity-50`}
       >
         Fingerspelling
@@ -25,10 +38,13 @@ export function ModeToggle({ mode, onModeChange, disabled }: ModeToggleProps) {
       <button
         onClick={() => onModeChange("word")}
         disabled={disabled}
+        role="radio"
+        aria-checked={mode === "word"}
+        aria-label="Word recognition mode"
         className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
           mode === "word"
-            ? "bg-neutral-900 text-white"
-            : "text-neutral-600 hover:text-neutral-900"
+            ? "bg-accent text-white"
+            : "text-text-secondary hover:text-text-primary"
         } disabled:opacity-50`}
       >
         Word

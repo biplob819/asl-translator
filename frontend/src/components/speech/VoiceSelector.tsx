@@ -20,6 +20,7 @@ export function VoiceSelector({
   return (
     <select
       value={selectedVoice?.name ?? ""}
+      aria-label="Select TTS voice"
       onChange={(e) => {
         const voice = voices.find((v) => v.name === e.target.value) ?? null;
         onSelect(voice);

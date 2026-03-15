@@ -472,6 +472,71 @@ All settings persisted in SQLite `settings` table. Configurable: confidence thre
 
 ---
 
+## 11.5. UX Polish, Accessibility & Onboarding (M5)
+
+### 11.5.1 Hand Placement Guide
+
+SVG hand silhouette (open "5" handshape, stroke-only, 15% opacity `--text-muted`) overlaid centre-frame on video. Fades out (500ms transition) after first successful hand detection. Session-scoped via component state (re-appears on page refresh). Not a backend setting — ephemeral UX hint.
+
+### 11.5.2 Lighting Detection
+
+`useLightingDetection` hook samples webcam brightness every 2s via offscreen canvas (160x120 downscale). Average luminance < 60 (0-255) triggers `LightingWarning` amber banner above the video: "Low lighting detected — recognition may be less accurate." Auto-dismisses on improvement. Manual X dismiss has 30s cooldown.
+
+### 11.5.3 Onboarding Tutorial
+
+3-step modal overlay on first visit (localStorage `asl-onboarding-complete` flag):
+
+1. **"Welcome"** — App introduction + "Allow Camera" CTA
+2. **"Position your hand"** — HandPlacementGuide SVG preview + explanation
+3. **"Try it!"** — Live recognition demo, "Got it!" to finish
+
+Skip button at each step. Escape key dismisses. Re-triggerable from Settings ("Replay Tutorial"). Modal uses elevation level 2.
+
+### 11.5.4 Recognition History Page
+
+`/history` page lists saved phrases from backend API (already implemented in M3). Each entry: text, mode badge, confidence %, date. Actions: Speak, Delete (with confirm). "Clear All" at bottom. Empty state: "No saved phrases yet." `SavePhraseButton` on practice page saves buffer (fingerspelling) or last prediction (word mode). Max 100 entries.
+
+### 11.5.5 Accessibility
+
+**Keyboard:** Tab/Shift+Tab navigation, Enter/Space activation, Arrow keys for ModeToggle, Escape for overlays, Ctrl+Enter to speak, Ctrl+Backspace to clear buffer.
+
+**ARIA:** `aria-live="polite"` on prediction region, `aria-live="assertive"` for errors, `role="alert"` on camera/connection errors, `role="radiogroup"` + `role="radio"` on ModeToggle, `aria-label` on all interactive elements.
+
+**Error states:** Camera denied (instructions to re-enable), WS disconnected (auto-reconnect indicator), model load failed ("Retry" button), no hand (hand guide shown). Each has clear message + suggested action.
+
+### 11.5.6 StatusBar
+
+`StatusBar` component replaces inline indicators. Shows FPS counter, connection status (green/red dot + label), model loaded status. Compact row below header.
+
+### 11.5.7 Implementation File Map
+
+| New File | Purpose |
+|----------|---------|
+| `components/camera/HandPlacementGuide.tsx` | SVG hand silhouette overlay |
+| `components/camera/LightingWarning.tsx` | Amber low-light banner |
+| `components/onboarding/WelcomeOverlay.tsx` | 3-step onboarding modal + `resetOnboarding()` export |
+| `components/history/HistoryList.tsx` | History entry list with speak/delete/clear |
+| `components/history/SavePhraseButton.tsx` | Save current text to history API |
+| `components/layout/StatusBar.tsx` | FPS + connection + model status row |
+| `hooks/useLightingDetection.ts` | Canvas brightness sampling (160x120, 2s interval) |
+| `app/history/page.tsx` | History page |
+
+| Modified File | Changes |
+|---------------|---------|
+| `app/practice/page.tsx` | Add HandPlacementGuide, LightingWarning, StatusBar, SavePhraseButton, WelcomeOverlay, keyboard shortcuts, ARIA, error banners |
+| `app/settings/page.tsx` | Add "Replay Tutorial" button, History nav link |
+| `app/page.tsx` | Add History nav link |
+| `components/recognition/ModeToggle.tsx` | Design tokens (neutral→system), ARIA radiogroup, Arrow key nav |
+| `components/recognition/RecordingIndicator.tsx` | Design tokens (neutral→system), `role="status"` |
+| `components/recognition/RecognisedText.tsx` | `aria-live="polite"` |
+| `components/recognition/TextBuffer.tsx` | `aria-live="polite"` |
+| `components/speech/SpeakButton.tsx` | `aria-label` |
+| `components/speech/VoiceSelector.tsx` | `aria-label` |
+
+**Execution order:** Token fixes → Hand guide → Lighting → History → StatusBar → Accessibility/ARIA → Error states → Onboarding → Verify → Commit
+
+---
+
 ## 12. Design System
 
 > This section is the single source of truth for all UI decisions.
