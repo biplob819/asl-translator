@@ -13,6 +13,8 @@ Protocol:
 """
 
 import json
+import logging
+import math
 import time
 
 from typing import Literal
@@ -21,6 +23,8 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, field_validator
 
 from ml.normalisation import normalise_hand_landmarks
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -39,9 +43,11 @@ class ConversationLandmarkMessage(BaseModel):
 
     @field_validator("landmarks")
     @classmethod
-    def check_length(cls, v: list[float]) -> list[float]:
+    def check_landmarks(cls, v: list[float]) -> list[float]:
         if len(v) != 63:
             raise ValueError(f"Expected 63 landmarks, got {len(v)}")
+        if not all(math.isfinite(x) for x in v):
+            raise ValueError("Landmarks contain NaN or Infinity values")
         return v
 
 
@@ -60,6 +66,8 @@ class ConversationSequenceMessage(BaseModel):
                 raise ValueError(
                     f"Frame {i}: expected {NUM_FEATURES} features, got {len(frame)}"
                 )
+            if not all(math.isfinite(x) for x in frame):
+                raise ValueError(f"Frame {i}: contains NaN or Infinity values")
         return v
 
 
@@ -152,6 +160,7 @@ async def ws_conversation(websocket: WebSocket) -> None:
                     last_activity_ms = now_ms
                     punctuation_sent = False
                 except Exception as e:
+                    logger.exception("Inference error in ws_conversation (fingerspelling)")
                     await websocket.send_json({
                         "type": "error",
                         "message": f"Fingerspelling error: {str(e)}",
@@ -181,6 +190,7 @@ async def ws_conversation(websocket: WebSocket) -> None:
                     last_activity_ms = now_ms
                     punctuation_sent = False
                 except Exception as e:
+                    logger.exception("Inference error in ws_conversation (word)")
                     await websocket.send_json({
                         "type": "error",
                         "message": f"Word recognition error: {str(e)}",

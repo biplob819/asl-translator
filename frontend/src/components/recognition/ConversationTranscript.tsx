@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { TranscriptItem } from "@/hooks/useConversation";
 
 interface ConversationTranscriptProps {
@@ -15,10 +15,18 @@ export function ConversationTranscript({
   onClear,
 }: ConversationTranscriptProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
 
-  // Auto-scroll to bottom on new items
+  // Track scroll position
+  const handleScroll = useCallback(() => {
+    if (!scrollRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    isNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 50;
+  }, []);
+
+  // Only auto-scroll if user was near bottom
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && isNearBottomRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [transcript.length]);
@@ -50,6 +58,7 @@ export function ConversationTranscript({
       {/* Transcript text display */}
       <div
         ref={scrollRef}
+        onScroll={handleScroll}
         className="max-h-48 overflow-y-auto px-4 py-3"
         aria-live="polite"
         aria-label="Conversation transcript"
@@ -73,7 +82,7 @@ export function ConversationTranscript({
             }`}
           >
             {item.action === "punctuation" ? (
-              item.text === ". " ? "." : "⎵"
+              item.text === ". " ? "." : "\u23B5"
             ) : (
               <>
                 {item.text}

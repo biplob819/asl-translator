@@ -16,4 +16,4 @@ async def test_health_returns_ok(client: AsyncClient) -> None:
 async def test_health_response_shape(client: AsyncClient) -> None:
     resp = await client.get("/api/v1/health")
     data = resp.json()
-    assert set(data.keys()) == {"status", "models_loaded", "word_model_loaded", "version"}
+    assert set(data.keys()) == {"status", "models_loaded", "word_model_loaded", "db_connected", "version"}

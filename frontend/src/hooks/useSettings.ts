@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppSettings } from "@/types/api";
 import { fetchSettings, updateSettings } from "@/lib/api";
 
@@ -81,24 +81,29 @@ export function useSettings(): UseSettingsReturn {
     };
   }, []);
 
-  /** Optimistic update: apply locally, then persist to backend. Revert on failure. */
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Optimistic update: apply locally, debounce backend sync. Revert on failure. */
   const updateSetting = useCallback(
     <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
       const previous = settings;
 
-      // Optimistic local update
+      // Optimistic local update (immediate)
       setSettings((prev) => ({ ...prev, [key]: value }));
 
-      const snakeKey = KEY_MAP[key];
-      const stringValue = String(value);
+      // Debounce backend sync
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = setTimeout(() => {
+        const snakeKey = KEY_MAP[key];
+        const stringValue = String(value);
 
-      updateSettings([{ key: snakeKey, value: stringValue }]).catch((err) => {
-        // Revert on failure
-        setSettings(previous);
-        setError(
-          err instanceof Error ? err.message : "Failed to update setting",
-        );
-      });
+        updateSettings([{ key: snakeKey, value: stringValue }]).catch((err) => {
+          setSettings(previous);
+          setError(
+            err instanceof Error ? err.message : "Failed to update setting",
+          );
+        });
+      }, 500);
     },
     [settings],
   );

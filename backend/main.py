@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 import logging
@@ -59,6 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     ))
 
     app.state.language_registry = registry
+    app.state.language_switch_lock = asyncio.Lock()
 
     # Load ASL models via registry
     try:
@@ -69,11 +71,36 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         app.state.word_model_loaded = loaded.word is not None and loaded.word.is_loaded
         logger.info("ASL models loaded via registry")
     except Exception as e:
-        logger.warning(f"Failed to load ASL models: {e}")
+        logger.exception("Failed to load ASL models")
         app.state.fingerspelling_classifier = None
         app.state.models_loaded = False
         app.state.word_classifier = None
         app.state.word_model_loaded = False
+
+    # Check Alembic migration status
+    try:
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+        from alembic.runtime.migration import MigrationContext
+
+        alembic_cfg = Config("alembic.ini")
+        script = ScriptDirectory.from_config(alembic_cfg)
+        head_rev = script.get_current_head()
+
+        from core.database import engine
+        async with engine.connect() as conn:
+            def _get_current(connection):
+                context = MigrationContext.configure(connection)
+                return context.get_current_revision()
+            current_rev = await conn.run_sync(_get_current)
+
+        if current_rev != head_rev:
+            logger.warning(
+                "Database migration behind: current=%s, head=%s. Run: alembic upgrade head",
+                current_rev, head_rev,
+            )
+    except Exception as e:
+        logger.warning("Could not check migration status: %s", e)
 
     yield
 
@@ -87,7 +114,6 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )

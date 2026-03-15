@@ -50,6 +50,44 @@ interface UseConversationReturn {
 }
 
 /**
+ * Calculate velocity between current and previous hand landmarks.
+ * Returns average Euclidean distance per landmark.
+ */
+function computeVelocity(current: number[], previous: number[]): number {
+  if (current.length !== previous.length || current.length < 63) return 0;
+  const numLandmarks = Math.floor(current.length / 3);
+  let totalDist = 0;
+  for (let i = 0; i < numLandmarks; i++) {
+    const dx = current[i * 3] - previous[i * 3];
+    const dy = current[i * 3 + 1] - previous[i * 3 + 1];
+    const dz = current[i * 3 + 2] - previous[i * 3 + 2];
+    totalDist += Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+  return totalDist / numLandmarks;
+}
+
+/**
+ * Combine landmarks into 225-float vector for word mode.
+ */
+function combineForWord(
+  leftHandFlat: number[] | null,
+  poseLandmarksFlat: number[] | null,
+  rightHandFlat: number[] | null,
+): number[] {
+  const result = new Array(225).fill(0);
+  if (leftHandFlat && leftHandFlat.length === 63) {
+    for (let i = 0; i < 63; i++) result[i] = leftHandFlat[i];
+  }
+  if (poseLandmarksFlat && poseLandmarksFlat.length === 99) {
+    for (let i = 0; i < 99; i++) result[63 + i] = poseLandmarksFlat[i];
+  }
+  if (rightHandFlat && rightHandFlat.length === 63) {
+    for (let i = 0; i < 63; i++) result[162 + i] = rightHandFlat[i];
+  }
+  return result;
+}
+
+/**
  * Conversation mode hook.
  *
  * Automatically detects static vs. motion signing and dispatches
@@ -163,44 +201,6 @@ export function useConversation(): UseConversationReturn {
       if (pauseIntervalRef.current) clearInterval(pauseIntervalRef.current);
     };
   }, []);
-
-  /**
-   * Calculate velocity between current and previous hand landmarks.
-   * Returns average Euclidean distance per landmark.
-   */
-  function computeVelocity(current: number[], previous: number[]): number {
-    if (current.length !== previous.length || current.length < 63) return 0;
-    const numLandmarks = Math.floor(current.length / 3);
-    let totalDist = 0;
-    for (let i = 0; i < numLandmarks; i++) {
-      const dx = current[i * 3] - previous[i * 3];
-      const dy = current[i * 3 + 1] - previous[i * 3 + 1];
-      const dz = current[i * 3 + 2] - previous[i * 3 + 2];
-      totalDist += Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-    return totalDist / numLandmarks;
-  }
-
-  /**
-   * Combine landmarks into 225-float vector for word mode.
-   */
-  function combineForWord(
-    leftHandFlat: number[] | null,
-    poseLandmarksFlat: number[] | null,
-    rightHandFlat: number[] | null,
-  ): number[] {
-    const result = new Array(225).fill(0);
-    if (leftHandFlat && leftHandFlat.length === 63) {
-      for (let i = 0; i < 63; i++) result[i] = leftHandFlat[i];
-    }
-    if (poseLandmarksFlat && poseLandmarksFlat.length === 99) {
-      for (let i = 0; i < 99; i++) result[63 + i] = poseLandmarksFlat[i];
-    }
-    if (rightHandFlat && rightHandFlat.length === 63) {
-      for (let i = 0; i < 63; i++) result[162 + i] = rightHandFlat[i];
-    }
-    return result;
-  }
 
   const feedLandmarks = useCallback(
     (

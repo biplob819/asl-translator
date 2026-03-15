@@ -54,18 +54,28 @@ async def switch_language(request: Request, body: SwitchLanguageRequest) -> Swit
     if not registry:
         raise HTTPException(status_code=503, detail="Language registry not initialized")
 
-    try:
-        loaded = registry.switch_language(body.code)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Model load error: {str(e)}")
+    lock = getattr(request.app.state, "language_switch_lock", None)
 
-    # Update app state classifiers for WebSocket endpoints
-    request.app.state.fingerspelling_classifier = loaded.fingerspelling
-    request.app.state.word_classifier = loaded.word
-    request.app.state.models_loaded = loaded.fingerspelling is not None and loaded.fingerspelling.is_loaded
-    request.app.state.word_model_loaded = loaded.word is not None and loaded.word.is_loaded
+    async def _do_switch():
+        try:
+            loaded = registry.switch_language(body.code)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Model load error: {str(e)}")
+
+        # Update app state classifiers for WebSocket endpoints
+        request.app.state.fingerspelling_classifier = loaded.fingerspelling
+        request.app.state.word_classifier = loaded.word
+        request.app.state.models_loaded = loaded.fingerspelling is not None and loaded.fingerspelling.is_loaded
+        request.app.state.word_model_loaded = loaded.word is not None and loaded.word.is_loaded
+        return loaded
+
+    if lock:
+        async with lock:
+            loaded = await _do_switch()
+    else:
+        loaded = await _do_switch()
 
     return SwitchLanguageResponse(
         code=loaded.config.code,

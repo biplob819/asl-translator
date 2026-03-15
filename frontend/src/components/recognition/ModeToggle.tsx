@@ -2,6 +2,8 @@
 
 export type RecognitionMode = "fingerspelling" | "word" | "conversation";
 
+const MODES: RecognitionMode[] = ["fingerspelling", "word", "conversation"];
+
 interface ModeToggleProps {
   mode: RecognitionMode;
   onModeChange: (mode: RecognitionMode) => void;
@@ -17,7 +19,10 @@ export function ModeToggle({ mode, onModeChange, disabled }: ModeToggleProps) {
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
-          onModeChange(mode === "fingerspelling" ? "word" : "fingerspelling");
+          const currentIndex = MODES.indexOf(mode);
+          const direction = e.key === "ArrowRight" ? 1 : -1;
+          const nextIndex = (currentIndex + direction + MODES.length) % MODES.length;
+          onModeChange(MODES[nextIndex]);
         }
       }}
     >
@@ -54,7 +59,7 @@ export function ModeToggle({ mode, onModeChange, disabled }: ModeToggleProps) {
         disabled={disabled}
         role="radio"
         aria-checked={mode === "conversation"}
-        aria-label="Conversation mode"
+        aria-label="Conversation mode: continuous recognition with auto-punctuation"
         className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
           mode === "conversation"
             ? "bg-accent text-white"

@@ -37,13 +37,13 @@ async def test_get_all_history_newest_first(session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_all_history_max_100(session: AsyncSession) -> None:
-    for i in range(105):
+async def test_get_all_history_default_limit(session: AsyncSession) -> None:
+    for i in range(55):
         await create_history_entry(
             session, text=f"entry-{i}", mode="fingerspelling", confidence_avg=0.5, signs_count=1
         )
     entries = await get_all_history(session)
-    assert len(entries) == 100
+    assert len(entries) == 50  # Default limit is now 50
 
 
 @pytest.mark.asyncio

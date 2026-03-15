@@ -9,9 +9,13 @@ Protocol:
 """
 
 import json
+import logging
+import math
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, field_validator
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -42,6 +46,8 @@ class SequenceMessage(BaseModel):
                 raise ValueError(
                     f"Frame {i}: expected {NUM_FEATURES} features, got {len(frame)}"
                 )
+            if not all(math.isfinite(x) for x in frame):
+                raise ValueError(f"Frame {i}: contains NaN or Infinity values")
         return v
 
 
@@ -60,6 +66,9 @@ async def ws_predict_word(websocket: WebSocket) -> None:
         await websocket.close(code=1011)
         return
 
+    _last_input_hash: int | None = None
+    _last_result: dict | None = None
+
     try:
         while True:
             raw = await websocket.receive_text()
@@ -67,7 +76,7 @@ async def ws_predict_word(websocket: WebSocket) -> None:
             try:
                 data = json.loads(raw)
                 msg = SequenceMessage(**data)
-            except (json.JSONDecodeError, Exception) as e:
+            except (json.JSONDecodeError, ValueError, KeyError) as e:
                 await websocket.send_json({
                     "type": "error",
                     "message": f"Invalid message: {str(e)}",
@@ -75,7 +84,19 @@ async def ws_predict_word(websocket: WebSocket) -> None:
                 continue
 
             try:
+                # Cache: skip inference if input is identical
+                input_hash = hash(tuple(x for frame in msg.frames for x in frame))
+                if input_hash == _last_input_hash and _last_result is not None:
+                    await websocket.send_json({
+                        "type": "prediction",
+                        **_last_result,
+                        "mode": "word",
+                    })
+                    continue
+
                 result = classifier.predict(msg.frames)
+                _last_input_hash = input_hash
+                _last_result = {"sign": result["sign"], "confidence": result["confidence"], "inference_ms": result["inference_ms"]}
 
                 await websocket.send_json({
                     "type": "prediction",
@@ -86,6 +107,7 @@ async def ws_predict_word(websocket: WebSocket) -> None:
                 })
 
             except Exception as e:
+                logger.exception("Inference error in ws_predict_word")
                 await websocket.send_json({
                     "type": "error",
                     "message": f"Inference error: {str(e)}",

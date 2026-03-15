@@ -28,11 +28,12 @@ async def create_history_entry(
 
 
 async def get_all_history(
-    session: AsyncSession, limit: int = 100
+    session: AsyncSession, limit: int = 50, offset: int = 0
 ) -> list[RecognitionHistory]:
     result = await session.execute(
         select(RecognitionHistory)
         .order_by(RecognitionHistory.created_at.desc())
+        .offset(offset)
         .limit(limit)
     )
     return list(result.scalars().all())

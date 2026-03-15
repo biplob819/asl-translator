@@ -1,10 +1,13 @@
-from pydantic import BaseModel, ConfigDict
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class HealthResponse(BaseModel):
     status: str
     models_loaded: bool
     word_model_loaded: bool = False
+    db_connected: bool = True
     version: str
 
 
@@ -22,7 +25,19 @@ class SettingsResponse(BaseModel):
 
 
 class SettingUpdate(BaseModel):
-    key: str
+    key: Literal[
+        "confidence_threshold",
+        "hold_frames",
+        "tts_enabled",
+        "tts_voice",
+        "tts_rate",
+        "send_fps",
+        "show_landmarks",
+        "show_confidence",
+        "word_frame_buffer",
+        "sign_language",
+        "tts_language",
+    ]
     value: str
 
 
@@ -38,10 +53,10 @@ class SettingsUpdateResponse(BaseModel):
 
 
 class HistoryCreate(BaseModel):
-    text: str
-    mode: str
-    confidence_avg: float
-    signs_count: int
+    text: str = Field(..., min_length=1, max_length=5000)
+    mode: Literal["fingerspelling", "word", "conversation"]
+    confidence_avg: float = Field(..., ge=0.0, le=1.0)
+    signs_count: int = Field(..., ge=0)
 
 
 class HistoryOut(BaseModel):

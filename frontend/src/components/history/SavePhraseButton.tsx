@@ -44,10 +44,31 @@ export function SavePhraseButton({
     <button
       onClick={handleSave}
       disabled={disabled || !text.trim() || saving}
-      className="rounded-md border border-border px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
+      className={`rounded-md px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
+        saved
+          ? "border border-success bg-success-subtle text-success"
+          : "border border-border text-text-secondary hover:border-border-strong hover:text-text-primary"
+      }`}
       aria-label="Save phrase to history"
     >
-      {saved ? "Saved!" : saving ? "Saving..." : "Save Phrase"}
+      {saved ? (
+        <span className="flex items-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path
+              d="M2 7l3.5 3.5L12 3"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Saved!
+        </span>
+      ) : saving ? (
+        "Saving..."
+      ) : (
+        "Save Phrase"
+      )}
     </button>
   );
 }

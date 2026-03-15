@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.v1.schemas import (
@@ -20,9 +20,11 @@ router = APIRouter()
 
 @router.get("/history", response_model=HistoryListResponse)
 async def get_history(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_session),
 ) -> HistoryListResponse:
-    entries = await get_all_history(session)
+    entries = await get_all_history(session, limit=limit, offset=offset)
     return HistoryListResponse(
         history=[HistoryOut.model_validate(e) for e in entries]
     )

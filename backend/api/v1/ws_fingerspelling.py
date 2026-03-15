@@ -8,11 +8,15 @@ Protocol:
 """
 
 import json
+import logging
+import math
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, field_validator
 
 from ml.normalisation import normalise_hand_landmarks
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -26,9 +30,11 @@ class LandmarkMessage(BaseModel):
 
     @field_validator("landmarks")
     @classmethod
-    def check_length(cls, v: list[float]) -> list[float]:
+    def check_landmarks(cls, v: list[float]) -> list[float]:
         if len(v) != 63:
             raise ValueError(f"Expected 63 landmarks, got {len(v)}")
+        if not all(math.isfinite(x) for x in v):
+            raise ValueError("Landmarks contain NaN or Infinity values")
         return v
 
     @field_validator("type")
@@ -55,6 +61,9 @@ async def ws_predict(websocket: WebSocket) -> None:
         await websocket.close(code=1011)
         return
 
+    _last_input_hash: int | None = None
+    _last_result: dict | None = None
+
     try:
         while True:
             raw = await websocket.receive_text()
@@ -62,7 +71,7 @@ async def ws_predict(websocket: WebSocket) -> None:
             try:
                 data = json.loads(raw)
                 msg = LandmarkMessage(**data)
-            except (json.JSONDecodeError, Exception) as e:
+            except (json.JSONDecodeError, ValueError, KeyError) as e:
                 await websocket.send_json({
                     "type": "error",
                     "message": f"Invalid message: {str(e)}",
@@ -73,8 +82,20 @@ async def ws_predict(websocket: WebSocket) -> None:
                 # Normalise landmarks (same function as training)
                 normalised = normalise_hand_landmarks(msg.landmarks)
 
+                # Cache: skip inference if input is identical
+                input_hash = hash(tuple(normalised))
+                if input_hash == _last_input_hash and _last_result is not None:
+                    await websocket.send_json({
+                        "type": "prediction",
+                        **_last_result,
+                        "mode": "fingerspelling",
+                    })
+                    continue
+
                 # Run classifier
                 result = classifier.predict(normalised)
+                _last_input_hash = input_hash
+                _last_result = {"sign": result["sign"], "confidence": result["confidence"], "inference_ms": result["inference_ms"]}
 
                 await websocket.send_json({
                     "type": "prediction",
@@ -85,6 +106,7 @@ async def ws_predict(websocket: WebSocket) -> None:
                 })
 
             except Exception as e:
+                logger.exception("Inference error in ws_predict")
                 await websocket.send_json({
                     "type": "error",
                     "message": f"Inference error: {str(e)}",

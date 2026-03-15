@@ -40,7 +40,7 @@ def normalise_hand_landmarks(landmarks: list[float]) -> list[float]:
     bbox_max = coords.max(axis=0)
     bbox_diag = float(np.linalg.norm(bbox_max - bbox_min))
 
-    if bbox_diag > 0:
+    if np.isfinite(bbox_diag) and bbox_diag > 0:
         coords = coords / bbox_diag
 
     return coords.flatten().tolist()

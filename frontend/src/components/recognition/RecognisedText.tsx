@@ -27,7 +27,7 @@ export function RecognisedText({ sign, confidence, confidenceThreshold }: Recogn
       aria-live="polite"
       aria-atomic="true"
     >
-      <span className="font-mono text-6xl font-semibold text-text-primary">
+      <span className="font-mono text-4xl font-semibold text-text-primary break-words sm:text-5xl md:text-6xl">
         {sign}
       </span>
       <span className="text-xs text-text-muted">

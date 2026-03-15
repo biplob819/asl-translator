@@ -418,6 +418,8 @@ export default function PracticePage() {
             onStop={speech.stop}
             isSpeaking={speech.isSpeaking}
             disabled={!settings.ttsEnabled}
+            ttsSupported={speech.supported}
+            language={settings.ttsLanguage}
           />
           {settings.ttsEnabled && (
             <VoiceSelector
