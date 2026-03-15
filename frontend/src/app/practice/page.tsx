@@ -31,6 +31,7 @@ export default function PracticePage() {
   const webcamRef = useRef<Webcam>(null);
   const animFrameRef = useRef<number>(0);
   const lastSentRef = useRef<number>(0);
+  const skipCountRef = useRef<number>(0);
 
   const [mode, setMode] = useState<RecognitionMode>("fingerspelling");
 
@@ -93,20 +94,37 @@ export default function PracticePage() {
     frameCollector.reset();
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Detection loop via requestAnimationFrame
+  // Detection loop via requestAnimationFrame with frame skipping
   useEffect(() => {
     if (!isLoaded || !videoReady) return;
 
     let running = true;
+    const FRAME_BUDGET_MS = 33; // ~30 FPS target
 
     function detect() {
       if (!running) return;
+
+      // Skip frames when behind schedule
+      if (skipCountRef.current > 0) {
+        skipCountRef.current--;
+        animFrameRef.current = requestAnimationFrame(detect);
+        return;
+      }
+
       const video = webcamRef.current?.video;
       if (video && video.readyState >= 2) {
+        const start = performance.now();
         detectFromVideo(video);
-        // In word mode, also detect pose
         if (mode === "word" && poseLoaded) {
           detectPose(video);
+        }
+        const elapsed = performance.now() - start;
+
+        // If detection took longer than budget, skip next 1-2 frames
+        if (elapsed > FRAME_BUDGET_MS * 2) {
+          skipCountRef.current = 2;
+        } else if (elapsed > FRAME_BUDGET_MS) {
+          skipCountRef.current = 1;
         }
       }
       animFrameRef.current = requestAnimationFrame(detect);

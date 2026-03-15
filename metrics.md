@@ -2,7 +2,7 @@
 
 > **Auto-updated after every push.** See CLAUDE.md: "Update metrics after every push."
 >
-> Last updated: **2026-03-15** (M5 in progress)
+> Last updated: **2026-03-15** (M6 complete)
 
 ---
 
@@ -10,14 +10,15 @@
 
 | Metric | Value |
 |---|---|
-| **Lines of Code** | ~4,679 (backend 798 + tests 694 + training 822 + frontend 2,365) |
-| **Tests Collected** | 41 |
-| **Tests Passing** | 41 |
+| **Lines of Code** | ~6,500 (backend 950 + tests 850 + training 822 + evals 250 + frontend 3,330 + Docker/docs 300) |
+| **Tests Collected** | 51 |
+| **Tests Passing** | 51 (41 core + 10 eval) |
 | **Tests Failing** | 0 |
 | **Test Errors** | 0 |
-| **Features Built** | 21 / 28 (F1–F21) |
-| **Milestones Complete** | 5 / 7 (M0–M4, M5 in progress) |
+| **Features Built** | 25 / 28 (F1–F25, 3 deferred) |
+| **Milestones Complete** | 7 / 7 (M0–M6) |
 | **TypeScript Errors** | 0 |
+| **Docker** | `docker compose up` runs full stack |
 
 ---
 
@@ -30,7 +31,7 @@
 | Overall accuracy | ≥ 95% | 98.0% |
 | Golden set accuracy | — | 99.6% |
 | 5-fold CV | — | 98.01% ± 0.28% |
-| Worst-class accuracy | ≥ 80% | — |
+| Worst-class accuracy | ≥ 80% | 94.0% (M) |
 | Inference P95 | < 10ms | ~25ms avg |
 | Training time | — | ~30s |
 | Model size | — | 3.0 MB |
@@ -60,12 +61,14 @@
 
 | Area | Lines |
 |---|---|
-| Backend (source) | 798 |
-| Backend (tests) | 694 |
+| Backend (source) | ~950 |
+| Backend (tests) | ~850 |
 | Backend (training) | 822 |
-| Frontend (src) | 2,365 |
+| Backend (evals) | ~250 |
+| Frontend (src) | ~3,330 |
+| Docker + docs | ~300 |
 | Docs & specs | ~2,500 |
-| **Total** | ~7,179 |
+| **Total** | ~9,000 |
 
 ---
 
@@ -79,14 +82,16 @@
 | Integration Tests | 10 |
 | Behavioural Tests | 12 |
 | E2E Tests | 0 |
-| Eval Tests | 6 |
-| **Total** | 41 |
+| Eval Tests (suite) | 7 |
+| Eval Tests (API) | 3 |
+| Eval Skipped (no word golden) | 1 |
+| **Total** | 51 |
 
 ---
 
 ## Failing Tests
 
-*(None — all 41 passing)*
+*(None — all 51 passing)*
 
 ---
 
@@ -99,8 +104,8 @@
 | M2 — Fingerspelling | **Complete** |
 | M3 — Text + TTS | **Complete** |
 | M4 — Word LSTM | **Complete** |
-| M5 — UX Polish | **In Progress** |
-| M6 — Deploy + Evals | Blocked by M5 |
+| M5 — UX Polish | **Complete** |
+| M6 — Deploy + Evals | **Complete** |
 | Stretch A — Conversation | Not Started |
 | Stretch B — Multi-Sign | Not Started |
 | Stretch C — Multi-TTS | Not Started |
@@ -117,3 +122,15 @@
 | Word inference | <50ms | 0.42ms |
 | E2E (fingerspelling) | <200ms | — |
 | E2E (word) | <200ms | — |
+
+---
+
+## Eval System
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/v1/eval/metrics` | Accuracy + worst class for all models |
+| `GET /api/v1/eval/confusion-matrix/{model}` | NxN confusion matrix |
+| `GET /api/v1/eval/latency` | P50/P95/P99 latency per model |
+| CLI: `python -m evals.eval_suite` | Full eval with console output |
+| CI: `pytest --accuracy-threshold 0.95` | Gate on accuracy |

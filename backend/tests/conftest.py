@@ -10,6 +10,20 @@ from core.database import Base, get_session
 from models_db.tables import Setting, RecognitionHistory  # noqa: F401
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--accuracy-threshold",
+        type=float,
+        default=0.0,
+        help="Fail eval tests if model accuracy is below this threshold",
+    )
+
+
+@pytest.fixture(scope="session")
+def accuracy_threshold(request):
+    return request.config.getoption("--accuracy-threshold")
+
+
 @pytest.fixture(scope="session")
 def event_loop():
     loop = asyncio.new_event_loop()
