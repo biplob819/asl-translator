@@ -99,7 +99,7 @@
 
 ## Failing Tests
 
-*(None — all 100 passing)*
+*(None. 99 of the 100 tests listed above pass: 83 backend and 16 frontend. 1 eval test is skipped because the word golden set is not in the repo.)*
 
 ---
 

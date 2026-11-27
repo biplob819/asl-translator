@@ -91,7 +91,7 @@ The app does NOT request or use:
 3. **No user accounts** — No authentication, no identity data collected
 4. **No tracking** — No analytics, no cookies beyond functionality, no third-party scripts
 5. **User-controlled history** — User explicitly saves phrases; can delete anytime
-6. **No external services** — No cloud APIs, no third-party ML services. Everything runs on owned infrastructure.
+6. **No external ML services**: no cloud ML APIs; recognition runs on owned infrastructure. One exception: when the speech language is not English, the recognised text (never video or landmarks) is sent to the free MyMemory translation API (api.mymemory.translated.net).
 
 ### GDPR / Privacy Compliance Notes
 
@@ -214,8 +214,9 @@ Before implementing any feature that touches user data or browser APIs, verify:
 | scikit-learn | RF classifier | Processes landmarks server-side | High |
 | PyTorch + ONNX Runtime | LSTM classifier | Processes landmarks server-side | High (Meta/Microsoft-maintained) |
 | SQLAlchemy | Database ORM | Manages settings + history | High |
+| MyMemory API (`POST /api/v1/translate`) | Text translation for non-English speech | Sends recognised text to api.mymemory.translated.net; never video or landmarks | Medium (free public service) |
 
-**No dependency makes external network calls.** The app is fully self-contained once deployed.
+**Only translation makes an external network call.** With the speech language set to English, the app is fully self-contained once deployed.
 
 ---
 

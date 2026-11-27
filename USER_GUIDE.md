@@ -158,7 +158,7 @@ You can have recognised text translated and spoken in another language:
 3. Recognised text is automatically translated before being spoken
 4. A language badge appears near speech controls showing the active language
 
-Translation uses the MyMemory API. No API key required.
+Translation uses the free MyMemory API (no API key). This is the one feature that leaves your machine: the recognised text, never video or landmarks, is sent to MyMemory for translation. Leave Speech Language on English to keep everything local.
 
 ---
 
@@ -356,20 +356,26 @@ npm run dev
 
 Open: `http://localhost:3000`
 
-### Training Models (Optional)
+### Training Models (Required on a Fresh Clone)
 
-Models are pre-trained and included in `backend/models/`. To retrain:
+Trained models are not in the repo: `*.joblib` and `*.onnx` are gitignored, so `backend/models/` does not exist after cloning. Train both models before starting the server:
 
 ```bash
 cd backend
 pip install -r requirements-train.txt
 
-# Fingerspelling (requires ASL Alphabet dataset)
-python -m training.train_fingerspelling
+# Fingerspelling: download the ASL Alphabet dataset from Kaggle
+# (needs Kaggle credentials at ~/.kaggle/kaggle.json), extract landmarks, train
+python training/download_dataset.py
+python training/extract_landmarks.py
+python training/train_fingerspelling.py
 
-# Word LSTM (requires PopSign dataset from Kaggle)
-python -m training.train_word_lstm
+# Word LSTM: put the PopSign gislr-mean-agg.zip and
+# sign_to_prediction_index_map.json in training/datasets/popsign/, then train
+python training/train_word_lstm.py
 ```
+
+The scripts write `models/fingerspelling_rf.joblib`, `models/word_lstm.onnx` and the label maps in `ml/label_maps/`.
 
 ---
 
