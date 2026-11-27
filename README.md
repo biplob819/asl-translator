@@ -6,6 +6,10 @@ MediaPipe finds hand and body landmarks in the browser, so video never leaves th
 
 Case study: [biplob819.github.io/projects/asl-translator](https://biplob819.github.io/projects/asl-translator/)
 
+![Architecture](docs/assets/architecture.svg)
+
+![Data flow](docs/assets/dataflow.svg)
+
 ## Results
 
 From [metrics.md](metrics.md), offline test sets:

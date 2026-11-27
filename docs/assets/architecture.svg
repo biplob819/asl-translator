@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 880" width="1000" height="880" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">ASL Translator architecture</title><desc id="d">Three layers. In the browser, a Next.js app runs MediaPipe hand and pose landmarkers as WebAssembly, sends only landmark coordinates over WebSockets, and shows and speaks the result with the Web Speech API. A FastAPI server classifies fingerspelling with a Random Forest and words with a BiLSTM in ONNX Runtime, stores settings and saved phrases in SQLite, and calls the MyMemory API only for optional translation. Offline, training scripts build both models from Kaggle datasets and an eval suite checks them against accuracy thresholds.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#80868b"/></marker></defs>
+<rect width="1000" height="880" fill="#ffffff"/>
+<text x="500.0" y="34" font-size="20" font-weight="700" fill="#1d1d1f" text-anchor="middle">ASL Translator: architecture</text>
+<text x="500.0" y="56" font-size="12" fill="#5f6368" text-anchor="middle">Runs locally with Docker Compose · video stays in the browser; only landmark coordinates reach the server</text>
+<rect x="30" y="74" width="940" height="300" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="44" y="96" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">BROWSER · NEXT.JS 14 + TYPESCRIPT</text>
+<rect x="60" y="108" width="270" height="58" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="195.0" y="133.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Practice page</text>
+<text x="195.0" y="149.0" font-size="11" fill="#5f6368" text-anchor="middle">fingerspelling or word mode (pill toggle)</text>
+<rect x="365" y="108" width="270" height="58" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="500.0" y="133.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Conversation page</text>
+<text x="500.0" y="149.0" font-size="11" fill="#5f6368" text-anchor="middle">switches mode by hand-motion speed</text>
+<rect x="670" y="108" width="270" height="58" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="805.0" y="133.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Settings and history</text>
+<text x="805.0" y="149.0" font-size="11" fill="#5f6368" text-anchor="middle">confidence threshold, speech, saved phrases</text>
+<rect x="60" y="196" width="575" height="58" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="347.5" y="221.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">MediaPipe Tasks Vision (WebAssembly, in the browser)</text>
+<text x="347.5" y="237.0" font-size="11" fill="#5f6368" text-anchor="middle">HandLandmarker: 21 points per hand · PoseLandmarker added in word mode</text>
+<rect x="670" y="196" width="270" height="58" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="805.0" y="221.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Text buffer + Web Speech API</text>
+<text x="805.0" y="237.0" font-size="11" fill="#5f6368" text-anchor="middle">shows the text and speaks it</text>
+<rect x="60" y="284" width="575" height="58" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="347.5" y="309.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">WebSocket client</text>
+<text x="347.5" y="325.0" font-size="11" fill="#5f6368" text-anchor="middle">sends normalised landmarks · receives sign + confidence</text>
+<path d="M195,166 L195,196" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M500,166 L500,196" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M347,254 L347,284" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M635,313 L805,313 L805,254" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="650" y="306" font-size="11" fill="#3c4043" text-anchor="start">sign + confidence</text>
+<rect x="30" y="404" width="940" height="296" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="44" y="426" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">SERVER · FASTAPI (PYTHON)</text>
+<rect x="60" y="438" width="880" height="58" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="500.0" y="463.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">API layer</text>
+<text x="500.0" y="479.0" font-size="11" fill="#5f6368" text-anchor="middle">WebSockets: /ws/predict · /ws/predict-word · /ws/conversation      REST /api/v1: settings · history · languages · translate · eval · health</text>
+<rect x="60" y="526" width="280" height="76" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="200.0" y="544.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Fingerspelling classifier</text>
+<text x="200.0" y="560.0" font-size="11" fill="#5f6368" text-anchor="middle">Random Forest (scikit-learn)</text>
+<text x="200.0" y="576.0" font-size="11" fill="#5f6368" text-anchor="middle">63 features → 29 classes</text>
+<text x="200.0" y="592.0" font-size="11" fill="#5f6368" text-anchor="middle">A–Z, space, delete, nothing</text>
+<rect x="365" y="526" width="280" height="76" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="505.0" y="544.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Word classifier</text>
+<text x="505.0" y="560.0" font-size="11" fill="#5f6368" text-anchor="middle">BiLSTM + attention</text>
+<text x="505.0" y="576.0" font-size="11" fill="#5f6368" text-anchor="middle">PyTorch → ONNX Runtime</text>
+<text x="505.0" y="592.0" font-size="11" fill="#5f6368" text-anchor="middle">10 frames × 225 features → 250 signs</text>
+<rect x="670" y="526" width="270" height="76" rx="8" fill="#fef7e0" stroke="#e37400" stroke-width="1.5"/>
+<text x="805.0" y="552.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Translation service</text>
+<text x="805.0" y="568.0" font-size="11" fill="#5f6368" text-anchor="middle">only when speech language ≠ English</text>
+<text x="805.0" y="584.0" font-size="11" fill="#5f6368" text-anchor="middle">sends recognised text</text>
+<rect x="60" y="626" width="585" height="52" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="352.5" y="648.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Data layer</text>
+<text x="352.5" y="664.0" font-size="11" fill="#5f6368" text-anchor="middle">SQLAlchemy (async) → SQLite: settings, recognition_history</text>
+<rect x="760" y="626" width="180" height="52" rx="8" fill="#fce8e6" stroke="#c5221f" stroke-width="1.5"/>
+<text x="850.0" y="648.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">MyMemory API</text>
+<text x="850.0" y="664.0" font-size="11" fill="#5f6368" text-anchor="middle">external, free, no key</text>
+<path d="M200,496 L200,526" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M505,496 L505,526" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M805,496 L805,526" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M850,602 L850,626" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M352,374 L352,438" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="362" y="412" font-size="11" fill="#3c4043" text-anchor="start">landmarks only (WebSocket, ~1–2 KB a frame at 10 FPS)</text>
+<path d="M805,374 L805,438" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="815" y="412" font-size="11" fill="#3c4043" text-anchor="start">REST: settings, history, translate</text>
+<rect x="30" y="730" width="940" height="128" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="44" y="752" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">OFFLINE · TRAINING AND EVALS</text>
+<rect x="60" y="764" width="280" height="72" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="200.0" y="788.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Fingerspelling training</text>
+<text x="200.0" y="804.0" font-size="11" fill="#5f6368" text-anchor="middle">Kaggle ASL Alphabet images</text>
+<text x="200.0" y="820.0" font-size="11" fill="#5f6368" text-anchor="middle">→ MediaPipe landmarks → Random Forest</text>
+<rect x="365" y="764" width="280" height="72" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="505.0" y="788.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Word training</text>
+<text x="505.0" y="804.0" font-size="11" fill="#5f6368" text-anchor="middle">PopSign gislr-mean-agg (137,078 sequences)</text>
+<text x="505.0" y="820.0" font-size="11" fill="#5f6368" text-anchor="middle">→ BiLSTM → ONNX export</text>
+<rect x="670" y="764" width="270" height="72" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="805.0" y="788.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Eval suite</text>
+<text x="805.0" y="804.0" font-size="11" fill="#5f6368" text-anchor="middle">golden set, confusion matrix, p50/p95/p99</text>
+<text x="805.0" y="820.0" font-size="11" fill="#5f6368" text-anchor="middle">fails below an accuracy threshold</text>
+</svg>

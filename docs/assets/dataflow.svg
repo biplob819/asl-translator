@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 820" width="1000" height="820" role="img" aria-labelledby="t d" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">ASL Translator data flow</title><desc id="d">A webcam frame is turned into hand landmarks by MediaPipe in the browser and normalised. In fingerspelling mode each frame is sent at 10 frames a second; in word and conversation mode the browser collects 30 frames and averages them into 10. The server classifies the landmarks and returns a sign and confidence. The browser keeps signs above the confidence threshold, builds the text and speaks it; if the speech language is not English, the text first goes to the MyMemory API for translation. Saved phrases go to SQLite. Video frames never leave the browser.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#80868b"/></marker></defs>
+<rect width="1000" height="820" fill="#ffffff"/>
+<text x="500.0" y="34" font-size="20" font-weight="700" fill="#1d1d1f" text-anchor="middle">ASL Translator: data flow</text>
+<text x="500.0" y="56" font-size="12" fill="#5f6368" text-anchor="middle">From webcam to speech · what leaves the browser, and where it goes</text>
+<rect x="30" y="74" width="620" height="560" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="44" y="96" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">BROWSER</text>
+<rect x="60" y="108" width="560" height="50" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="340.0" y="129.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">1. Webcam frame</text>
+<text x="340.0" y="145.0" font-size="11" fill="#5f6368" text-anchor="middle">react-webcam; frames stay in the browser</text>
+<rect x="60" y="186" width="560" height="50" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="340.0" y="207.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">2. MediaPipe landmarks (WebAssembly)</text>
+<text x="340.0" y="223.0" font-size="11" fill="#5f6368" text-anchor="middle">21 points per hand (63 values); hand + pose, 75 landmarks, in word mode</text>
+<rect x="60" y="264" width="560" height="50" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="340.0" y="285.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">3. Normalise</text>
+<text x="340.0" y="301.0" font-size="11" fill="#5f6368" text-anchor="middle">wrist-centred, scaled by the hand box; same function in TypeScript and Python</text>
+<rect x="60" y="342" width="265" height="64" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="192.5" y="362.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">4a. Fingerspelling</text>
+<text x="192.5" y="378.0" font-size="11" fill="#5f6368" text-anchor="middle">one frame, 63 values</text>
+<text x="192.5" y="394.0" font-size="11" fill="#5f6368" text-anchor="middle">sent at 10 FPS (~1–2 KB)</text>
+<rect x="355" y="342" width="265" height="64" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="487.5" y="362.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">4b. Word / conversation</text>
+<text x="487.5" y="378.0" font-size="11" fill="#5f6368" text-anchor="middle">30 frames averaged into 10</text>
+<text x="487.5" y="394.0" font-size="11" fill="#5f6368" text-anchor="middle">10 × 225 values per sequence</text>
+<rect x="60" y="486" width="560" height="50" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="340.0" y="507.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">6. Confidence threshold + text buffer</text>
+<text x="340.0" y="523.0" font-size="11" fill="#5f6368" text-anchor="middle">keeps signs above the threshold set in Settings</text>
+<rect x="60" y="564" width="265" height="50" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="192.5" y="585.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">7. Show and speak</text>
+<text x="192.5" y="601.0" font-size="11" fill="#5f6368" text-anchor="middle">Web Speech API, 5 languages</text>
+<rect x="355" y="564" width="265" height="50" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="487.5" y="585.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">8. Save phrase (optional)</text>
+<text x="487.5" y="601.0" font-size="11" fill="#5f6368" text-anchor="middle">user action</text>
+<path d="M340,158 L340,186" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M340,236 L340,264" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M192,314 L192,342" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M487,314 L487,342" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M192,536 L192,564" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M487,536 L487,564" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="690" y="74" width="280" height="560" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="704" y="96" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">SERVER · FASTAPI</text>
+<rect x="710" y="342" width="240" height="64" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="830.0" y="362.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">5. Classify</text>
+<text x="830.0" y="378.0" font-size="11" fill="#5f6368" text-anchor="middle">Random Forest (letters)</text>
+<text x="830.0" y="394.0" font-size="11" fill="#5f6368" text-anchor="middle">BiLSTM in ONNX Runtime (words)</text>
+<rect x="710" y="486" width="240" height="50" rx="8" fill="#fef7e0" stroke="#e37400" stroke-width="1.5"/>
+<text x="830.0" y="507.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">Translate</text>
+<text x="830.0" y="523.0" font-size="11" fill="#5f6368" text-anchor="middle">only if speech language ≠ English; text back</text>
+<rect x="710" y="564" width="240" height="50" rx="8" fill="#f1f3f4" stroke="#80868b" stroke-width="1.5"/>
+<text x="830.0" y="585.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">SQLite</text>
+<text x="830.0" y="601.0" font-size="11" fill="#5f6368" text-anchor="middle">settings, recognition_history</text>
+<path d="M192,406 L192,424 L670,424 L670,374 L710,374" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="630" y="366" font-size="11" fill="#3c4043" text-anchor="start">WebSocket</text>
+<path d="M487,406 L487,424" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M830,406 L830,456 L400,456 L400,486" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="840" y="444" font-size="11" fill="#3c4043" text-anchor="start">sign + confidence</text>
+<path d="M620,589 L710,589" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="640" y="582" font-size="11" fill="#3c4043" text-anchor="start">REST</text>
+<rect x="735" y="656" width="190" height="44" rx="8" fill="#fce8e6" stroke="#c5221f" stroke-width="1.5"/>
+<text x="830.0" y="674.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="middle">MyMemory API</text>
+<text x="830.0" y="690.0" font-size="11" fill="#5f6368" text-anchor="middle">external; recognised text only</text>
+<path d="M950,511 L982,511 L982,678 L925,678" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M620,511 L710,511" stroke="#80868b" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="640" y="504" font-size="11" fill="#3c4043" text-anchor="start">REST</text>
+<rect x="30" y="664" width="620" height="140" rx="12" fill="#fafafa" stroke="#dadce0" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="44" y="686" font-size="12" font-weight="700" fill="#5f6368" letter-spacing="0.5">WHAT LEAVES THE BROWSER</text>
+<text x="52" y="700" font-size="12" fill="#c5221f" text-anchor="start" font-weight="600">Never sent: video frames, images or pixels; name, email or other identity; analytics.</text>
+<text x="52" y="726" font-size="12" fill="#1d1d1f" text-anchor="start">To the server: landmark coordinates, settings changes, saved phrases.</text>
+<text x="52" y="752" font-size="12" fill="#1d1d1f" text-anchor="start">To MyMemory, only when the speech language is not English: the recognised text.</text>
+<text x="52" y="778" font-size="11" fill="#5f6368" text-anchor="start">Sources: spec.md, permissions.md and the repo code (March 2026).</text>
+</svg>
